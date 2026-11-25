@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Test double for ssh: drops the options and the host, then runs the command locally.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) shift 2 ;;
+    -*) shift ;;
+    *) break ;;
+  esac
+done
+shift  # user@host
+if [ $# -eq 0 ]; then exit 0; fi
+exec bash -c "$*"

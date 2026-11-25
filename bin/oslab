@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# oslab - OpenSprig RHCSA lab helper. Run it on the workstation VM as the student user.
+#
+#   oslab list                 show every lab
+#   oslab info   LAB           show what a lab is about
+#   oslab start  LAB           prepare the VMs for a lab
+#   oslab grade  LAB           check your work (graded labs and exercises)
+#   oslab finish LAB           clean up after a lab
+set -euo pipefail
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+export OSLAB_ROOT="$ROOT"
+
+usage() {
+  sed -n '2,9p' "$SELF" | sed 's/^# \{0,1\}//'
+  exit "${1:-1}"
+}
+
+find_lab() {
+  local name="$1" dir
+  for dir in "$ROOT"/session-*/labs/"$name"; do
+    if [ -d "$dir" ]; then
+      printf '%s\n' "$dir"
+      return 0
+    fi
+  done
+  echo "oslab: unknown lab '$name'. Run 'oslab list' to see the labs." >&2
+  return 1
+}
+
+load_conf() {
+  # shellcheck disable=SC1091
+  . "$1/lab.conf"
+}
+
+run_script() {
+  local dir="$1" script="$2"
+  if [ ! -f "$dir/$script" ]; then
+    echo "oslab: this lab has no $script." >&2
+    exit 1
+  fi
+  ( cd "$dir" && bash "./$script" )
+}
+
+action="${1:-}"
+[ -n "$action" ] || usage 1
+
+case "$action" in
+  -h|--help|help) usage 0 ;;
+  list)
+    printf '%-18s %-8s %-9s %s\n' LAB SESSION TYPE TITLE
+    for conf in "$ROOT"/session-*/labs/*/lab.conf; do
+      [ -f "$conf" ] || continue
+      dir="$(dirname "$conf")"
+      session="$(basename "$(dirname "$(dirname "$dir")")")"
+      load_conf "$dir"
+      printf '%-18s %-8s %-9s %s\n' "$(basename "$dir")" "${session#session-}" "$TYPE" "$TITLE"
+    done
+    ;;
+  info|start|grade|finish)
+    [ $# -eq 2 ] || usage 1
+    dir="$(find_lab "$2")"
+    load_conf "$dir"
+    case "$action" in
+      info)
+        printf 'Lab:    %s\nTitle:  %s\nType:   %s\nRun on: %s\n\n' "$2" "$TITLE" "$TYPE" "$HOSTS"
+        cat "$dir/README.md"
+        ;;
+      start)  run_script "$dir" setup.sh ;;
+      grade)
+        if [ "$TYPE" = "guided" ] && [ ! -f "$dir/grade.sh" ]; then
+          echo "oslab: guided exercises are not graded."; exit 1
+        fi
+        run_script "$dir" grade.sh
+        ;;
+      finish) run_script "$dir" reset.sh ;;
+    esac
+    ;;
+  *) usage 1 ;;
+esac
