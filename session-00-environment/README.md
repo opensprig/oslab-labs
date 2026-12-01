@@ -14,11 +14,8 @@ Build three RHEL virtual machines (RHEL 8, 9 or 10) in VMware Workstation. Do th
 - The **RHEL DVD ISO** (8, 9 or 10: the full DVD, not the small boot ISO) from your Red Hat Developer account.
 - Internet access during installation.
 
-## 1. Create the lab network
-In VMware: **Edit > Virtual Network Editor > Change Settings**.
-1. Add a network, for example `VMnet2`, type **Host-only**.
-2. Subnet IP `172.25.250.0`, mask `255.255.255.0`.
-3. **Untick** "Use local DHCP service to distribute IP address to VMs".
+## 1. Network
+Use **one network adapter per VM, set to NAT** (the VMware default). All three VMs share the same NAT network, so they reach the internet and each other. The lab addresses are added on top of the automatic NAT address in step 4. No host-only network is needed.
 
 ## 2. Create each VM
 Create the three VMs (workstation, servera, serverb) with these settings:
@@ -28,8 +25,7 @@ Create the three VMs (workstation, servera, serverb) with these settings:
 | Memory | 3 GB | 2 GB |
 | CPUs | 2 | 1 |
 | Disk | 20 GB, **SCSI**, single file | 20 GB, **SCSI** |
-| Network adapter 1 | NAT | NAT |
-| Network adapter 2 | Host-only (`VMnet2`) | Host-only (`VMnet2`) |
+| Network adapter | NAT (one adapter only) | NAT (one adapter only) |
 | CD/DVD | RHEL DVD ISO | RHEL DVD ISO |
 
 Do not add extra disks yet. We add them in the storage sessions.
@@ -45,7 +41,7 @@ Use `ks-workstation.cfg` for workstation and `ks-serverb.cfg` for serverb. Press
 If the kickstart does not work, install RHEL manually (minimal install for the servers, Server with GUI for workstation), create the user `student` with administrator rights, and continue at step 4.
 
 ## 4. Set the network address
-Log in on each VM as `root` (password `redhat`) and run the network script. All three VMs get internet through the NAT adapter, so each can download it:
+Log in on each VM as `root` (password `redhat`) and run the network script. Each VM gets internet through its NAT adapter, so each can download it:
 
 ```
 base=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main
@@ -56,9 +52,9 @@ bash configure-network.sh workstation     # use servera or serverb on the other 
 All settings (addresses, domain, network device names, user, supported RHEL versions) live in `lab.env`. Nothing is hard-coded in the scripts. Change a setting in one of three ways:
 - Edit the value in `lab.env` (the copy next to the script).
 - Put only your changes in `~/.oslab.env` or `/etc/oslab.env`.
-- Set it for one command: `sudo LAB_NIC=ens33 NAT_NIC=ens32 bash configure-network.sh servera`
+- Set it for one command: `sudo LAB_NIC=ens33 bash configure-network.sh servera`
 
-Check your network device names with `ip link`. Show the settings in use on workstation with `oslab config`.
+The script finds your network adapter by itself; if you have more than one, check the name with `ip link` and set `LAB_NIC`. Show the settings in use on workstation with `oslab config`.
 
 On workstation, also clone the labs for the next step (git is installed by the kickstart):
 ```
@@ -80,8 +76,8 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 
 ## Troubleshooting
 - Ask in the community group and include the output of `verify-env.sh`.
-- `ip -br a` shows the addresses. servera must show 172.25.250.10 on the host-only adapter.
-- Wrong adapter order? Shut down the VM and swap the adapters, or pass the NIC names to `configure-network.sh`.
+- `ip -br a` shows the addresses. servera must show both its NAT address and 172.25.250.10 on the same adapter.
+- More than one adapter, or the wrong one was picked? Pass the name: `sudo bash configure-network.sh servera <nic>`.
 
 ## Settings reference (lab.env)
 | Setting | Default | Meaning |
@@ -90,9 +86,9 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 | `LAB_OS_IDS` | `rhel` | OS IDs accepted (add `rocky`, `almalinux`, `centos`) |
 | `REQUIRE_SELINUX_ENFORCING` | `yes` | `no` stops SELinux from being a failed check |
 | `LAB_DOMAIN` | `lab.example.com` | Domain of the machine names |
-| `LAB_SUBNET`, `LAB_PREFIX` | `172.25.250`, `24` | Host-only network |
+| `LAB_SUBNET`, `LAB_PREFIX` | `172.25.250`, `24` | Lab addresses, added on the NAT adapter |
 | `WORKSTATION_IP`, `SERVERA_IP`, `SERVERB_IP` | `.9`, `.10`, `.11` in the subnet | Machine addresses |
-| `LAB_NIC`, `NAT_NIC` | `ens192`, `ens160` | Host-only and internet adapters |
+| `LAB_NIC` | empty (auto-detect) | The single network adapter |
 | `LAB_USER` | `student` | User the labs log in as |
 | `LAB_TEST_PASSWORD` | `redhat123` | Password for practice users the labs create |
 | `INTERNET_TEST_URL` | `https://access.redhat.com` | Used to test internet access |

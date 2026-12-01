@@ -38,5 +38,5 @@ tests/                     offline tests (no VMs needed) for the file-handling l
 
 ## Important notes
 - The labs have only been checked offline (syntax and mock tests). Instructors should run each session's labs on real RHEL VMs (8, 9 or 10) before class.
-- Lab passwords in the kickstart files are public (`student`/`student`, `root`/`redhat`). Use these VMs only on a private host-only network.
+- Lab passwords in the kickstart files are public (`student`/`student`, `root`/`redhat`). Use these VMs only on a private NAT network.
 - Try a lab yourself before reading `solution.sh`.
