@@ -11,6 +11,18 @@ set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+# If this file was copied out of the repository, look for the repository instead.
+if [ ! -f "$ROOT/lib/env.sh" ]; then
+  for _d in "${OSLAB_ROOT:-}" "$HOME/rhcsa10-labs" "$HOME/rhcsa10-labs-main" /opt/rhcsa10-labs; do
+    if [ -n "$_d" ] && [ -f "$_d/lib/env.sh" ]; then ROOT="$(cd "$_d" && pwd)"; break; fi
+  done
+fi
+if [ ! -f "$ROOT/lib/env.sh" ]; then
+  echo "oslab: cannot find the rhcsa10-labs folder. Do not copy this file; link it instead:" >&2
+  echo "  sudo ln -sf /path/to/rhcsa10-labs/bin/oslab /usr/local/bin/oslab" >&2
+  echo "or set OSLAB_ROOT=/path/to/rhcsa10-labs" >&2
+  exit 1
+fi
 export OSLAB_ROOT="$ROOT"
 # shellcheck disable=SC1091
 . "$ROOT/lib/env.sh"
