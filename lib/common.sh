@@ -2,8 +2,8 @@
 # Shared helpers for OpenSprig RHCSA labs.
 # Source this file from a lab script. Do not run it directly.
 
-LAB_USER="${LAB_USER:-student}"
-SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5)
+. "$(dirname "${BASH_SOURCE[0]}")/env.sh"
+SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout="${SSH_TIMEOUT}")
 
 PASS=0
 FAIL=0

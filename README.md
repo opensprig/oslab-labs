@@ -28,7 +28,8 @@ oslab finish files-manage  # clean up
 
 ## Folder layout
 ```
-bin/oslab                  lab helper (runs on workstation)
+lab.env                    settings: addresses, user, NICs, supported RHEL versions
+bin/oslab                  lab helper (runs on workstation; `oslab config` shows settings)
 lib/common.sh              shared helper functions for lab scripts
 session-00-environment/    kickstart files and setup scripts for the 3 VMs
 session-NN/labs/<lab>/     README.md, lab.conf, setup.sh, grade.sh (graded labs), reset.sh, solution.sh
@@ -36,6 +37,6 @@ tests/                     offline tests (no VMs needed) for the file-handling l
 ```
 
 ## Important notes
-- The labs have only been checked offline (syntax and mock tests). Instructors should run each session's labs on real RHEL 10 VMs before class.
+- The labs have only been checked offline (syntax and mock tests). Instructors should run each session's labs on real RHEL VMs (8, 9 or 10) before class.
 - Lab passwords in the kickstart files are public (`student`/`student`, `root`/`redhat`). Use these VMs only on a private host-only network.
 - Try a lab yourself before reading `solution.sh`.

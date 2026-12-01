@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
-# Run on workstation as student. Checks that the lab environment is ready for Session 1.
+# Run on workstation as the lab user. Checks that the lab environment is ready.
+# Settings (RHEL versions, domain, user ...) come from lab.env. Run `oslab config` to see them.
+#   SUPPORTED_RHEL="9 10" ./verify-env.sh      # accept only RHEL 9 and 10, this run only
+#   SUPPORTED_RHEL=any   ./verify-env.sh       # do not check the OS version
 set -uo pipefail
+
+export OSLAB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# shellcheck disable=SC1091
+. "$OSLAB_ROOT/lib/env.sh"
 
 pass=0
 fail=0
@@ -8,22 +15,37 @@ ok()  { printf '  [ PASS ] %s\n' "$1"; pass=$((pass + 1)); }
 bad() { printf '  [ FAIL ] %s\n' "$1"; fail=$((fail + 1)); }
 chk() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
 
-ssh_opts=(-o BatchMode=yes -o ConnectTimeout=5)
+ssh_opts=(-o BatchMode=yes -o "ConnectTimeout=${SSH_TIMEOUT}")
+remote() { local h="$1"; shift; ssh "${ssh_opts[@]}" "${LAB_USER}@$h" "$@"; }
+
+# Report the OS found and check it against SUPPORTED_RHEL / LAB_OS_IDS.
+check_os() {  # check_os LABEL "ID VERSION_ID"
+  local label="$1" id="${2%% *}" ver="${2#* }" name
+  name="${id:-unknown} ${ver:-?}"
+  if [ -n "$id" ] && os_ok "$id" "$ver"; then ok "$label runs a supported OS ($name)"
+  else bad "$label runs $name. Allowed: ${SUPPORTED_RHEL} (IDs: ${LAB_OS_IDS}). Change SUPPORTED_RHEL in lab.env to allow it"; fi
+}
+os_of_local()  { ( . /etc/os-release; echo "${ID:-} ${VERSION_ID:-}" ); }
+os_of_remote() { remote "$1" '. /etc/os-release; echo "${ID:-} ${VERSION_ID:-}"' 2>/dev/null; }
 
 echo "Checking the OpenSprig RHCSA lab"
-chk "This machine is workstation.lab.example.com" test "$(hostname -f)" = workstation.lab.example.com
+chk "This machine is workstation.${LAB_DOMAIN}" test "$(hostname -f)" = "workstation.${LAB_DOMAIN}"
 chk "oslab command is installed" command -v oslab
-chk "RHEL 10 is installed on workstation" grep -q 'VERSION_ID="10' /etc/os-release
-chk "SELinux is enforcing on workstation" test "$(getenforce)" = Enforcing
+check_os "workstation" "$(os_of_local)"
+if [ "$REQUIRE_SELINUX_ENFORCING" = yes ]; then
+  chk "SELinux is enforcing on workstation" test "$(getenforce)" = Enforcing
+fi
 
 for h in servera serverb; do
   chk "$h resolves" getent hosts "$h"
   chk "$h answers ping" ping -c1 -W2 "$h"
-  chk "SSH to $h works without a password" ssh "${ssh_opts[@]}" "student@$h" true
-  chk "student has sudo on $h" ssh "${ssh_opts[@]}" "student@$h" 'sudo -n true'
-  chk "$h runs RHEL 10" ssh "${ssh_opts[@]}" "student@$h" "grep -q 'VERSION_ID=\"10' /etc/os-release"
-  chk "SELinux is enforcing on $h" ssh "${ssh_opts[@]}" "student@$h" 'test "$(getenforce)" = Enforcing'
-  chk "$h has internet access" ssh "${ssh_opts[@]}" "student@$h" 'curl -s -m 8 -o /dev/null https://access.redhat.com'
+  chk "SSH to $h works without a password" remote "$h" true
+  chk "${LAB_USER} has sudo on $h" remote "$h" 'sudo -n true'
+  check_os "$h" "$(os_of_remote "$h")"
+  if [ "$REQUIRE_SELINUX_ENFORCING" = yes ]; then
+    chk "SELinux is enforcing on $h" remote "$h" 'test "$(getenforce)" = Enforcing'
+  fi
+  chk "$h has internet access" remote "$h" "curl -s -m 8 -o /dev/null ${INTERNET_TEST_URL}"
 done
 
 echo

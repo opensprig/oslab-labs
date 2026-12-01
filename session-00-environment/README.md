@@ -1,6 +1,6 @@
 # Session 0 - Build your lab
 
-Build three RHEL 10 virtual machines in VMware Workstation. Do this **before** the first class.
+Build three RHEL virtual machines (RHEL 8, 9 or 10) in VMware Workstation. Do this **before** the first class.
 
 | VM | Address | Role |
 |---|---|---|
@@ -11,7 +11,7 @@ Build three RHEL 10 virtual machines in VMware Workstation. Do this **before** t
 ## What you need
 - A PC with at least 8 GB of free RAM and 70 GB of free disk space. 16 GB RAM in total is comfortable.
 - VMware Workstation installed.
-- The **RHEL 10 DVD ISO** (the full DVD, not the small boot ISO) from your Red Hat Developer account.
+- The **RHEL DVD ISO** (8, 9 or 10: the full DVD, not the small boot ISO) from your Red Hat Developer account.
 - Internet access during installation.
 
 ## 1. Create the lab network
@@ -30,7 +30,7 @@ Create the three VMs (workstation, servera, serverb) with these settings:
 | Disk | 20 GB, **SCSI**, single file | 20 GB, **SCSI** |
 | Network adapter 1 | NAT | NAT |
 | Network adapter 2 | Host-only (`VMnet2`) | Host-only (`VMnet2`) |
-| CD/DVD | RHEL 10 DVD ISO | RHEL 10 DVD ISO |
+| CD/DVD | RHEL DVD ISO | RHEL DVD ISO |
 
 Do not add extra disks yet. We add them in the storage sessions.
 
@@ -42,16 +42,23 @@ inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00
 ```
 Use `ks-workstation.cfg` for workstation and `ks-serverb.cfg` for serverb. Press **Ctrl+X** to start. The installer runs by itself and reboots. This needs the repository to be public.
 
-If the kickstart does not work, install RHEL 10 manually (minimal install for the servers, Server with GUI for workstation), create the user `student` with administrator rights, and continue at step 4.
+If the kickstart does not work, install RHEL manually (minimal install for the servers, Server with GUI for workstation), create the user `student` with administrator rights, and continue at step 4.
 
 ## 4. Set the network address
 Log in on each VM as `root` (password `redhat`) and run the network script. All three VMs get internet through the NAT adapter, so each can download it:
 
 ```
-curl -O https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/bootstrap/configure-network.sh
+base=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main
+curl -O $base/session-00-environment/bootstrap/configure-network.sh
+curl -O $base/lab.env
 bash configure-network.sh workstation     # use servera or serverb on the other VMs
 ```
-If your network devices are not `ens160` (NAT) and `ens192` (host-only), check them with `ip link` and pass the names: `bash configure-network.sh servera <host-only-nic> <nat-nic>`.
+All settings (addresses, domain, network device names, user, supported RHEL versions) live in `lab.env`. Nothing is hard-coded in the scripts. Change a setting in one of three ways:
+- Edit the value in `lab.env` (the copy next to the script).
+- Put only your changes in `~/.oslab.env` or `/etc/oslab.env`.
+- Set it for one command: `sudo LAB_NIC=ens33 NAT_NIC=ens32 bash configure-network.sh servera`
+
+Check your network device names with `ip link`. Show the settings in use on workstation with `oslab config`.
 
 On workstation, also clone the labs for the next step (git is installed by the kickstart):
 ```
@@ -66,7 +73,7 @@ cd ~/rhcsa10-labs
 ./session-00-environment/bootstrap/prepare-workstation.sh
 ./session-00-environment/bootstrap/verify-env.sh
 ```
-Every line should show `PASS`.
+Every line should show `PASS`. The check accepts RHEL 8, 9 and 10 by default. To accept other versions, set `SUPPORTED_RHEL` (for example `SUPPORTED_RHEL="9 10"`, or `any` to skip the version check) and, for a clone such as Rocky or AlmaLinux, `LAB_OS_IDS="rhel rocky almalinux"`.
 
 ## 6. Snapshot
 Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a machine, you can go back.
@@ -75,3 +82,19 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 - Ask in the community group and include the output of `verify-env.sh`.
 - `ip -br a` shows the addresses. servera must show 172.25.250.10 on the host-only adapter.
 - Wrong adapter order? Shut down the VM and swap the adapters, or pass the NIC names to `configure-network.sh`.
+
+## Settings reference (lab.env)
+| Setting | Default | Meaning |
+|---|---|---|
+| `SUPPORTED_RHEL` | `8 9 10` | RHEL major versions accepted (`any` = no check) |
+| `LAB_OS_IDS` | `rhel` | OS IDs accepted (add `rocky`, `almalinux`, `centos`) |
+| `REQUIRE_SELINUX_ENFORCING` | `yes` | `no` stops SELinux from being a failed check |
+| `LAB_DOMAIN` | `lab.example.com` | Domain of the machine names |
+| `LAB_SUBNET`, `LAB_PREFIX` | `172.25.250`, `24` | Host-only network |
+| `WORKSTATION_IP`, `SERVERA_IP`, `SERVERB_IP` | `.9`, `.10`, `.11` in the subnet | Machine addresses |
+| `LAB_NIC`, `NAT_NIC` | `ens192`, `ens160` | Host-only and internet adapters |
+| `LAB_USER` | `student` | User the labs log in as |
+| `LAB_TEST_PASSWORD` | `redhat123` | Password for practice users the labs create |
+| `INTERNET_TEST_URL` | `https://access.redhat.com` | Used to test internet access |
+
+The kickstart files in `kickstart/` are fixed text for the default addresses and `student` user. If you change those settings, run `configure-network.sh` afterwards: it rewrites `/etc/hosts` from your settings.

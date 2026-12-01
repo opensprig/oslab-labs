@@ -4,4 +4,4 @@ set -euo pipefail
 
 need_hosts servera
 on servera 'rm -rf ~/vimlab && mkdir ~/vimlab && printf "%s\n" "# application settings" "name=demo" "port=8080" "mode=testing" "debug=true" "owner=nobody" "title=demo portal" > ~/vimlab/app.conf'
-info "Lab vim-edit is ready. Log in with: ssh student@servera"
+info "Lab vim-edit is ready. Log in with: ssh ${LAB_USER}@servera"

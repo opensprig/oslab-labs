@@ -6,11 +6,14 @@
 #   oslab start  LAB           prepare the VMs for a lab
 #   oslab grade  LAB           check your work (graded labs and exercises)
 #   oslab finish LAB           clean up after a lab
+#   oslab config               show the settings in use (see lab.env)
 set -euo pipefail
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 export OSLAB_ROOT="$ROOT"
+# shellcheck disable=SC1091
+. "$ROOT/lib/env.sh"
 
 usage() {
   sed -n '2,9p' "$SELF" | sed 's/^# \{0,1\}//'
@@ -48,6 +51,11 @@ action="${1:-}"
 
 case "$action" in
   -h|--help|help) usage 0 ;;
+  config)
+    for v in SUPPORTED_RHEL LAB_OS_IDS REQUIRE_SELINUX_ENFORCING LAB_DOMAIN LAB_SUBNET LAB_PREFIX WORKSTATION_IP SERVERA_IP SERVERB_IP LAB_NIC NAT_NIC LAB_CONN NAT_CONN INTERNET_TEST_URL LAB_USER LAB_TEST_PASSWORD SSH_TIMEOUT; do
+      printf '%-26s %s\n' "$v" "${!v}"
+    done
+    ;;
   list)
     printf '%-18s %-8s %-9s %s\n' LAB SESSION TYPE TITLE
     for conf in "$ROOT"/session-*/labs/*/lab.conf; do

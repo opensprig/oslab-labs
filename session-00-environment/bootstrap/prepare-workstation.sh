@@ -2,7 +2,7 @@
 # Run on workstation as the student user (not root), from the cloned repository:
 #   ./session-00-environment/bootstrap/prepare-workstation.sh
 # It installs the oslab command, sets up SSH keys to servera and serverb, and
-# makes the first SSH login prompt-free. You type the student password (student) twice.
+# makes the first SSH login prompt-free. You type the lab user's password twice.
 set -euo pipefail
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -11,6 +11,9 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export OSLAB_ROOT="$repo"
+# shellcheck disable=SC1091
+. "$repo/lib/env.sh"
 
 echo "1/3 Installing the oslab command"
 sudo ln -sf "$repo/bin/oslab" /usr/local/bin/oslab
@@ -21,17 +24,17 @@ chmod 700 ~/.ssh
 [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
 if ! grep -q '^Host servera serverb' ~/.ssh/config 2>/dev/null; then
-  cat >> ~/.ssh/config <<'CFG'
+  cat >> ~/.ssh/config <<CFG
 Host servera serverb workstation
-    User student
+    User ${LAB_USER}
     StrictHostKeyChecking accept-new
 CFG
   chmod 600 ~/.ssh/config
 fi
 
-echo "3/3 Copying your key to servera and serverb (password: student)"
+echo "3/3 Copying your key to servera and serverb (password: the lab user password)"
 for h in servera serverb; do
-  ssh-copy-id -o StrictHostKeyChecking=accept-new "student@${h}"
+  ssh-copy-id -o StrictHostKeyChecking=accept-new "${LAB_USER}@${h}"
 done
 
 echo

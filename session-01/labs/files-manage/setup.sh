@@ -4,4 +4,4 @@ set -euo pipefail
 
 need_hosts servera
 on servera 'rm -rf ~/media && printf "temporary notes\n" > ~/obsolete-notes.txt'
-info "Lab files-manage is ready. Log in with: ssh student@servera"
+info "Lab files-manage is ready. Log in with: ssh ${LAB_USER}@servera"
