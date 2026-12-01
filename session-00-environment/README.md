@@ -28,7 +28,7 @@ Create the three VMs (workstation, servera, serverb) with these settings:
 | Network adapter | NAT (one adapter only) | NAT (one adapter only) |
 | CD/DVD | RHEL DVD ISO | RHEL DVD ISO |
 
-Do not add extra disks yet. We add them in the storage sessions.
+Do not add extra disks yet. Before session 15 add one empty 1 GB disk to servera, and a second one before session 16 (see those session READMEs).
 
 ## 3. Install with the kickstart file
 Boot the VM from the ISO. At the boot menu press **e**, find the line that starts with `linuxefi` or `linux`, and add this at the end (use the file for that VM):
@@ -91,6 +91,8 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 | `LAB_NIC` | empty (auto-detect) | The single network adapter |
 | `LAB_USER` | `student` | User the labs log in as |
 | `LAB_TEST_PASSWORD` | `redhat123` | Password for practice users the labs create |
+| `LAB_DISK1` | `/dev/sdb` | First extra disk on servera (sessions 15, 16, 20) |
+| `LAB_DISK2` | `/dev/sdc` | Second extra disk on servera (session 16) |
 | `INTERNET_TEST_URL` | `https://access.redhat.com` | Used to test internet access |
 
 The kickstart files in `kickstart/` are fixed text for the default addresses and `student` user. If you change those settings, run `configure-network.sh` afterwards: it rewrites `/etc/hosts` from your settings.

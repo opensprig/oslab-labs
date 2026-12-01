@@ -24,7 +24,25 @@ oslab finish files-manage  # clean up
 |---|---|---|
 | 00 | Build your lab (3 VMs) | Ready for testing |
 | 01 | Support registration, files, links, globbing | Ready for testing |
-| 02 - 20 | See the course plan | Planned |
+| 02 | Vim, users, sudo | Ready for testing |
+| 03 | Groups and passwords | Written, not yet run on real VMs |
+| 04 | File permissions | Written, not yet run on real VMs |
+| 05 | RPM, DNF, repositories | Written, not yet run on real VMs |
+| 06 | Flatpak and removable media | Written, not yet run on real VMs |
+| 07 | Processes and job control | Written, not yet run on real VMs |
+| 08 | Services and daemons | Written, not yet run on real VMs |
+| 09 | Network configuration | Written, not yet run on real VMs |
+| 10 | Scheduling tasks | Written, not yet run on real VMs |
+| 11 | System logging | Written, not yet run on real VMs |
+| 12 | Persistent journal and time | Written, not yet run on real VMs |
+| 13 | SELinux modes and file contexts | Written, not yet run on real VMs |
+| 14 | SELinux booleans and troubleshooting | Written, not yet run on real VMs |
+| 15 | Partitions, file systems, swap (needs 1 extra disk) | Written, not yet run on real VMs |
+| 16 | LVM (needs 2 extra disks) | Written, not yet run on real VMs |
+| 17 | The boot process | Written, not yet run on real VMs |
+| 18 | Root recovery, firewall, SELinux ports | Written, not yet run on real VMs |
+| 19 | NFS and autofs | Written, not yet run on real VMs |
+| 20 | Mock exam (needs 1 extra disk) | Written, not yet run on real VMs |
 
 ## Folder layout
 ```
