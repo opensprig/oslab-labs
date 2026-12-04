@@ -3,6 +3,9 @@
 # it keeps its automatic (DHCP/NAT) address for internet access and gets the lab address added.
 # Run as root on each VM after installation:
 #   sudo ./configure-network.sh workstation|servera|serverb [NIC]
+# One-VM lab (laptops with 8 GB of RAM): run it on that VM with "single". The VM becomes servera, the names
+# workstation and serverb point to it too, and LAB_MODE="single" is set in /etc/oslab.env for oslab:
+#   sudo ./configure-network.sh single [NIC]
 #
 # Nothing is hard-coded. Addresses, domain and network device names come from lab.env
 # (or ~/.oslab.env, /etc/oslab.env, or variables on the command line). Examples:
@@ -26,11 +29,13 @@ done
 vm="${1:-}"
 [ -n "${2:-}" ] && LAB_NIC="$2"
 
+name="$vm"
 case "$vm" in
   workstation) ip="$WORKSTATION_IP" ;;
   servera)     ip="$SERVERA_IP" ;;
   serverb)     ip="$SERVERB_IP" ;;
-  *) echo "Usage: sudo $0 workstation|servera|serverb [NIC]" >&2; exit 1 ;;
+  single)      ip="$SERVERA_IP"; name=servera ;;
+  *) echo "Usage: sudo $0 workstation|servera|serverb|single [NIC]" >&2; exit 1 ;;
 esac
 
 [ "$(id -u)" -eq 0 ] || { echo "Run this script with sudo." >&2; exit 1; }
@@ -49,15 +54,34 @@ nmcli connection delete "$LAB_CONN" >/dev/null 2>&1 || true
 nmcli connection add type ethernet ifname "$LAB_NIC" con-name "$LAB_CONN" ipv4.method auto ipv4.addresses "${ip}/${LAB_PREFIX}" ipv6.method disabled autoconnect yes >/dev/null
 nmcli connection up "$LAB_CONN" >/dev/null
 
-hostnamectl set-hostname "${vm}.${LAB_DOMAIN}"
+hostnamectl set-hostname "${name}.${LAB_DOMAIN}"
 
 # Name resolution for the three lab machines. Any earlier lines for these names (for example from the
 # kickstart) are replaced so that changed settings take effect.
 sed -i -E '/[[:space:]](workstation|servera|serverb)([.[:space:]]|$)/d' /etc/hosts
-cat >> /etc/hosts <<HOSTS
+if [ "$vm" = single ]; then
+  # One-VM lab: every lab machine name is this VM.
+  cat >> /etc/hosts <<HOSTS
+${SERVERA_IP}  servera.${LAB_DOMAIN} servera
+${SERVERA_IP}  workstation.${LAB_DOMAIN} workstation
+${SERVERA_IP}  serverb.${LAB_DOMAIN} serverb
+HOSTS
+else
+  cat >> /etc/hosts <<HOSTS
 ${WORKSTATION_IP}  workstation.${LAB_DOMAIN} workstation
 ${SERVERA_IP}  servera.${LAB_DOMAIN} servera
 ${SERVERB_IP}  serverb.${LAB_DOMAIN} serverb
 HOSTS
+fi
 
-echo "${vm}: lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."
+# Tell oslab which lab this is (only our own line in /etc/oslab.env is changed).
+mode_mark="# lab size, set by configure-network.sh"
+touch /etc/oslab.env
+sed -i "/${mode_mark}\$/d" /etc/oslab.env
+if [ "$vm" = single ]; then
+  printf ': "${LAB_MODE:=single}"  %s\n' "$mode_mark" >> /etc/oslab.env
+  echo "servera (one-VM lab): lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."
+  echo "The names workstation and serverb point to this VM too. Run oslab here, as ${LAB_USER:-student}."
+else
+  echo "${vm}: lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."
+fi

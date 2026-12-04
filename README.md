@@ -6,7 +6,9 @@ OpenSprig is a free, open-source technology training community: https://openspri
 The labs are original OpenSprig material written around the EX200 skills and the same topic order as Red Hat's RHCSA Rapid Track (RH199) course. They are not copies of Red Hat course content. Red Hat and RHEL are trademarks of Red Hat, Inc.
 
 ## How it works
-Every student builds the same three virtual machines (workstation, servera, serverb) and runs a small helper, `oslab`, on workstation:
+Every student builds the same three virtual machines (workstation, servera, serverb) and runs a small helper, `oslab`, on workstation.
+Laptops with 8 GB of RAM build one VM instead (the [one-VM lab](session-00-environment/README.md#one-vm-lab-laptops-with-8-gb-of-ram), where servera plays all three),
+and Macs with Apple silicon use the ARM edition of RHEL ([Mac with Apple silicon](session-00-environment/README.md#mac-with-apple-silicon-m1-or-later)):
 
 ```
 oslab list                 # all labs
@@ -47,7 +49,7 @@ Red Hat registration lab) are reported as MANUAL.
 
 | Session | Topic | Status |
 |---|---|---|
-| 00 | Build your lab (3 VMs) | Ready for testing |
+| 00 | Build your lab (3 VMs, or 1 VM on 8 GB laptops) | Ready for testing |
 | 01 | Support registration, files, links, globbing | Ready for testing |
 | 02 | Vim, users, sudo | Ready for testing |
 | 03 | Groups and passwords | Written, not yet run on real VMs |

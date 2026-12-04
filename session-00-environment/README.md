@@ -8,8 +8,12 @@ Build three RHEL virtual machines (RHEL 8, 9 or 10) in VMware Workstation. Do th
 | servera | 172.25.250.10 | Managed server A |
 | serverb | 172.25.250.11 | Managed server B |
 
+**Laptop with 8 GB of RAM?** Three VMs need about 7 GB, so build the [one-VM lab](#one-vm-lab-laptops-with-8-gb-of-ram)
+instead. **Mac with Apple silicon (M1 or later)?** Read [Mac with Apple silicon](#mac-with-apple-silicon-m1-or-later) first.
+
 ## What you need
-- A PC with at least 8 GB of free RAM and 70 GB of free disk space. 16 GB RAM in total is comfortable.
+- A PC with at least 8 GB of free RAM and 70 GB of free disk space. 16 GB RAM in total is comfortable. (8 GB in
+  total: the [one-VM lab](#one-vm-lab-laptops-with-8-gb-of-ram) needs 2 GB and 25 GB of disk.)
 - For RHEL 10: a CPU with **x86-64-v3** (AVX2), which Intel Core processors have had since 2013 and AMD since 2015. Check it first (step 0).
 - VMware Workstation installed.
 - The **RHEL DVD ISO** (8, 9 or 10: the full DVD, not the small boot ISO) from your Red Hat Developer account.
@@ -24,7 +28,7 @@ reboots at once or stops with `Fatal glibc error: CPU does not support x86-64-v3
 | Linux | `grep -qw avx2 /proc/cpuinfo && echo "RHEL 10 is fine"` |
 | Windows | Download Coreinfo from Microsoft Sysinternals, run `coreinfo64 -accepteula` in a terminal and look for a `*` on the AVX2 line |
 | Mac with Intel | `sysctl -n machdep.cpu.leaf7_features \| grep -qw AVX2 && echo "RHEL 10 is fine"` |
-| Mac with Apple silicon (M1 or later) | Use the ARM (aarch64) DVD of RHEL 10 |
+| Mac with Apple silicon (M1 or later) | Nothing to check: use the ARM (aarch64) DVD of RHEL 10 ([Mac with Apple silicon](#mac-with-apple-silicon-m1-or-later)) |
 
 Intel Core i3, i5 and i7 from the 4th generation (2013) and every AMD Ryzen have it. Many Celeron, Pentium and Atom
 laptops do not, even new ones. **No AVX2?** Install **RHEL 9** instead: the labs accept RHEL 8, 9 and 10 and work the
@@ -123,6 +127,83 @@ can still type the same commands yourself at any time.
 ## 7. Snapshot
 Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a machine, you can go back.
 
+## One-VM lab (laptops with 8 GB of RAM)
+A laptop with 8 GB of RAM cannot run three VMs. The one-VM lab uses a single VM, **servera**, for everything: you run
+`oslab` on it, and the names workstation and serverb point to it too. All labs and lab pages stay the same; where a step
+says "on workstation" or "on serverb", do it on servera.
+
+| Setting | servera (one-VM lab) |
+|---|---|
+| Memory | 2 GB (3 GB if your laptop can spare it) |
+| CPUs | 2 |
+| Disk | 20 GB, **SCSI** or **SATA** (not NVMe) |
+| Network adapter | NAT (one adapter only) |
+| CD/DVD | RHEL DVD ISO |
+
+1. Create this one VM (step 2, with the settings above).
+2. Install it with the kickstart file for the one-VM lab (step 3). It installs a small system without a desktop, to save
+   memory, plus git and tmux:
+   ```
+   inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/kickstart/ks-single.cfg
+   ```
+3. Log in as `root` (password `redhat`) and set the network with `single` (step 4):
+   ```
+   base=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main
+   curl -O $base/session-00-environment/bootstrap/configure-network.sh
+   curl -O $base/lab.env
+   bash configure-network.sh single
+   ```
+   The VM becomes servera, the names workstation and serverb point to it, and `/etc/oslab.env` tells oslab that this is
+   the one-VM lab (`LAB_MODE`).
+4. As `student`, clone the labs, prepare and verify (step 5). The prepare script asks for the password once:
+   ```
+   su - student
+   git clone https://github.com/opensprig/rhcsa10-labs
+   cd ~/rhcsa10-labs
+   ./session-00-environment/bootstrap/prepare-workstation.sh
+   ./session-00-environment/bootstrap/verify-env.sh
+   ```
+5. Link the VM to the learning portal, run `oslab doctor` and use `oslab connect` (step 6), all on servera.
+6. Take a snapshot of servera named `clean-install` (step 7).
+
+**Work from your laptop's own terminal.** The VM's console window cannot paste text. Find the VM's automatic (NAT)
+address with `ip -br a` (the address that is not 172.25.250.10) and log in from your laptop with
+`ssh student@ADDRESS` (Windows 10 and 11: Windows Terminal or PowerShell; Mac and Linux: Terminal). Open two windows:
+`oslab connect` runs in one, and you work in the other. In a single window, `tmux` does the same: Ctrl+B then C opens a
+second window, Ctrl+B then N switches between them.
+
+Good to know:
+- Before sessions 15 and 16 add the extra disks to this VM, as the session READMEs say for servera.
+- The console practice in session 17 (rescue and emergency targets) restarts the VM, which stops `oslab connect`.
+  Log in again and start it again. The graded lab itself needs no restart.
+- Session 19 shares a folder from "serverb" and mounts it on "servera". Both are this VM, so it mounts its own share;
+  that is fine for practice.
+- In the firewall lab (session 18), the check "The site answers from workstation" runs on servera itself, so it cannot
+  show a blocked port. The checks that read the firewall rules still do.
+- `oslab config` shows `LAB_MODE`. To go back to three VMs, run `configure-network.sh servera` on servera instead.
+
+## Mac with Apple silicon (M1 or later)
+These Macs run only ARM (aarch64) systems in a VM, so use:
+- **VMware Fusion Pro** (Fusion 13 or later, free from Broadcom).
+- The **RHEL 10 for ARM (aarch64) DVD** from your Red Hat Developer account (RHEL 9 for ARM also works; RHEL 8 does not
+  run on these Macs). The kickstart files and scripts are the same.
+- With 16 GB of memory build the three VMs; with 8 GB build the [one-VM lab](#one-vm-lab-laptops-with-8-gb-of-ram).
+
+When you create each VM in Fusion:
+1. Drag the aarch64 DVD ISO onto **Install from disc or image**. As the operating system choose the newest
+   **Red Hat Enterprise Linux 64-bit Arm** entry Fusion lists (the RHEL 9 entry also works for RHEL 10).
+2. Choose **Customize Settings** before the VM starts: memory and CPUs from the table in step 2 (or the one-VM table),
+   and the network adapter **Share with my Mac** (Fusion's NAT).
+3. Open **Hard Disk**, then **Advanced options**, and set **Bus type** to **SATA**. Fusion suggests NVMe, but the
+   kickstart files install on the first SATA or SCSI disk (`sda`), and with SATA the disks get the same names as in class:
+   `/dev/sda`, then `/dev/sdb` and `/dev/sdc` for the extra disks of sessions 15 and 16. Add those extra disks as SATA too.
+4. Start the VM and continue with step 3. At the boot menu press **e**, add `inst.ks=...` at the end of the line that
+   starts with `linux`, and press **Ctrl+X**.
+
+Installed with NVMe disks already? Set `LAB_DISK1` and `LAB_DISK2` in `~/.oslab.env` to the names `lsblk` shows (for
+example `/dev/nvme0n2`), and in the storage labs use those names where a step says `/dev/sdb` (the first partition of
+`/dev/nvme0n2` is `/dev/nvme0n2p1`).
+
 ## Troubleshooting
 - Ask in the community group and include the output of `verify-env.sh`.
 - `ip -br a` shows the addresses. servera must show both its NAT address and 172.25.250.10 on the same adapter.
@@ -131,6 +212,7 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 ## Settings reference (lab.env)
 | Setting | Default | Meaning |
 |---|---|---|
+| `LAB_MODE` | `three` | `single` for the one-VM lab (`configure-network.sh single` sets it in `/etc/oslab.env`) |
 | `SUPPORTED_RHEL` | `8 9 10` | RHEL major versions accepted (`any` = no check) |
 | `LAB_OS_IDS` | `rhel` | OS IDs accepted (add `rocky`, `almalinux`, `centos`) |
 | `REQUIRE_SELINUX_ENFORCING` | `yes` | `no` stops SELinux from being a failed check |

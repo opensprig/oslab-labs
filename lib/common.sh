@@ -20,10 +20,19 @@ _record() {
 }
 die()  { printf 'ERROR: %s\n' "$*" >&2; _record ERROR "$*"; exit 2; }
 
-# on HOST COMMAND...  : run a command on a lab VM as the student user.
+# single_vm : true in the one-VM lab (LAB_MODE=single), where workstation, servera and serverb are all this VM.
+single_vm() { [ "${LAB_MODE:-three}" = single ]; }
+
+# on HOST COMMAND...  : run a command on a lab VM as the student user. In the one-VM lab it runs here, from the
+# home folder like an SSH login, instead of over SSH.
 on() {
   local host="$1"
   shift
+  if single_vm; then
+    local IFS=' '
+    ( cd ~ && bash -c "$*" )
+    return
+  fi
   ssh "${SSH_OPTS[@]}" "${LAB_USER}@${host}" "$@"
 }
 
@@ -31,12 +40,31 @@ on() {
 on_sudo() {
   local host="$1"
   shift
+  if single_vm; then
+    local IFS=' '
+    ( cd ~ && sudo -n bash -c "$*" )
+    return
+  fi
   ssh "${SSH_OPTS[@]}" "${LAB_USER}@${host}" "sudo bash -c $(printf '%q' "$*")"
 }
 
-# need_hosts HOST... : stop early if a VM cannot be reached over SSH.
+# lab_part DISK N : the name of partition N of DISK (/dev/sdb -> /dev/sdb1, /dev/nvme0n2 -> /dev/nvme0n2p1).
+lab_part() {
+  case "$1" in
+    *[0-9]) printf '%sp%s\n' "$1" "$2" ;;
+    *) printf '%s%s\n' "$1" "$2" ;;
+  esac
+}
+
+# need_hosts HOST... : stop early if a VM cannot be reached over SSH. In the one-VM lab: stop early unless
+# oslab runs as the lab user with sudo, as it would over SSH.
 need_hosts() {
   local h
+  if single_vm; then
+    [ "$(id -un)" = "$LAB_USER" ] || die "Run oslab as ${LAB_USER} on this VM (one-VM lab), not as $(id -un)."
+    sudo -n true 2>/dev/null || die "${LAB_USER} needs sudo without a password on this VM. See Session 0, step 5."
+    return 0
+  fi
   for h in "$@"; do
     if ! on "$h" true >/dev/null 2>&1; then
       die "Cannot log in to ${h} as ${LAB_USER}. Is the VM running, and did you run prepare-workstation.sh?"

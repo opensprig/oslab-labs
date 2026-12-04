@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# oslab - OpenSprig RHCSA lab helper. Run it on the workstation VM as the student user.
+# oslab - OpenSprig RHCSA lab helper. Run it on the workstation VM as the student user
+# (on servera in the one-VM lab, LAB_MODE=single).
 #
 #   oslab list                 show every lab
 #   oslab info   LAB           show what a lab is about
@@ -9,7 +10,7 @@
 #   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
 #                              so grades show on your lab pages
 #   oslab connect              let your lab pages run Start, Check and Finish here (leave it open)
-#   oslab doctor               check that the three VMs are ready (your dashboard shows Lab ready)
+#   oslab doctor               check that your lab VMs are ready (your dashboard shows Lab ready)
 #   oslab status               show the account this workstation is linked to
 #   oslab logout               unlink this workstation
 #   oslab verify LAB... | --session NN | --all [--quick] [--yes]
@@ -130,7 +131,7 @@ case "$action" in
   -h|--help|help) usage 0 ;;
   version|--version) echo "oslab $OSLAB_VERSION" ;;
   config)
-    for v in SUPPORTED_RHEL LAB_OS_IDS REQUIRE_SELINUX_ENFORCING LAB_DOMAIN LAB_SUBNET LAB_PREFIX WORKSTATION_IP SERVERA_IP SERVERB_IP LAB_NIC LAB_CONN INTERNET_TEST_URL LAB_USER LAB_TEST_PASSWORD SSH_TIMEOUT OSLAB_PORTAL_URL OSLAB_SEND_RESULTS; do
+    for v in LAB_MODE SUPPORTED_RHEL LAB_OS_IDS REQUIRE_SELINUX_ENFORCING LAB_DOMAIN LAB_SUBNET LAB_PREFIX WORKSTATION_IP SERVERA_IP SERVERB_IP LAB_NIC LAB_CONN INTERNET_TEST_URL LAB_USER LAB_TEST_PASSWORD SSH_TIMEOUT OSLAB_PORTAL_URL OSLAB_SEND_RESULTS; do
       printf '%-26s %s\n' "$v" "${!v:-}"
     done
     ;;

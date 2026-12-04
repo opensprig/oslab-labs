@@ -105,6 +105,28 @@ check "keeps the commands typed on servera" 'grep -q "sudo groupadd -g 30000 dev
 check "leaves out oslab and ssh" '! grep -qE "^(oslab|ssh) " <<<"$ex"'
 check "register-system needs a person" '! verify_solution "$ROOT/session-01/labs/register-system" >/dev/null'
 
+echo "=== one-VM lab: the labs run on this VM, without ssh"
+mkdir -p "$WORK/nossh"
+printf '#!/bin/sh\necho "ssh was used" >&2\nexit 99\n' > "$WORK/nossh/ssh"; chmod +x "$WORK/nossh/ssh"
+single() { PATH="$WORK/nossh:$PATH" LAB_MODE=single LAB_USER="$(id -un)" "$@"; }
+out="$(single oslab start files-review 2>&1)" || true
+check "start runs here" '[[ "$out" != *"ssh was used"* ]] && [[ "$out" == *"is ready"* ]]'
+out="$(single oslab grade files-review 2>&1 || true)"
+check "grade runs here and fails before the solution" '[[ "$out" != *"ssh was used"* ]] && [[ "$out" == *"[ FAIL ]"* ]]'
+( cd "$HOME" && single bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null 2>&1 ) || true
+out="$(single oslab grade files-review 2>&1 || true)"
+check "grade passes after the solution" '[[ "$out" == *"12 of 12 checks passed"* ]]'
+out="$(single oslab finish files-review 2>&1)" || true
+check "finish runs here" '[[ "$out" != *"ssh was used"* ]]'
+out="$(PATH="$WORK/nossh:$PATH" LAB_MODE=single LAB_USER=nobody-here oslab start files-review 2>&1 || true)"
+check "it refuses to run as another user" '[[ "$out" == *"Run oslab as nobody-here on this VM"* ]]'
+out="$(single oslab doctor 2>&1 || true)"
+check "doctor checks the one VM" '[[ "$out" == *"Checking the OpenSprig RHCSA lab (one VM)"* ]] && [[ "$out" == *"points to this VM"* ]] && [[ "$out" != *"ssh was used"* ]]'
+check "config shows the lab size" 'single oslab config | grep -q "LAB_MODE.*single"'
+# (in a subshell: common.sh has its own check, pass and fail)
+lp() { bash -c '. "$1/lib/common.sh"; lab_part "$2" "$3"' _ "$ROOT" "$1" "$2"; }
+check "partition names for sd and NVMe disks" '[ "$(lp /dev/sdb 1)" = /dev/sdb1 ] && [ "$(lp /dev/nvme0n2 2)" = /dev/nvme0n2p2 ] && [ "$(lp /dev/vdb 1)" = /dev/vdb1 ]'
+
 echo "=== logout"
 check "logout unlinks" 'oslab logout | grep -q "no longer linked" && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
 check "status after logout" '! oslab status >/dev/null'

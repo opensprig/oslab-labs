@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on workstation as the lab user. Checks that the lab environment is ready.
+# Run on workstation as the lab user (on servera in the one-VM lab). Checks that the lab environment is ready.
 # Settings (RHEL versions, domain, user ...) come from lab.env. Run `oslab config` to see them.
 #   SUPPORTED_RHEL="9 10" ./verify-env.sh      # accept only RHEL 9 and 10, this run only
 #   SUPPORTED_RHEL=any   ./verify-env.sh       # do not check the OS version
@@ -29,6 +29,40 @@ check_os() {  # check_os LABEL "ID VERSION_ID"
 }
 os_of_local()  { ( . /etc/os-release; echo "${ID:-} ${VERSION_ID:-}" ); }
 os_of_remote() { remote "$1" '. /etc/os-release; echo "${ID:-} ${VERSION_ID:-}"' 2>/dev/null; }
+
+# points_here NAME : the name resolves to an address of this machine (one-VM lab).
+points_here() {
+  local a
+  a="$(getent hosts "$1" | awk '{print $1; exit}')"
+  [ -n "$a" ] && ip -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -qxF "$a"
+}
+has_python() { command -v python3 || [ -x /usr/libexec/platform-python ]; }
+has_addr() { ip -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -qxF "$1"; }
+
+if [ "${LAB_MODE:-three}" = single ]; then
+  echo "Checking the OpenSprig RHCSA lab (one VM)"
+  chk "This machine is servera.${LAB_DOMAIN}" test "$(hostname -f)" = "servera.${LAB_DOMAIN}"
+  chk "oslab command is installed" command -v oslab
+  chk "You are logged in as ${LAB_USER}" test "$(id -un)" = "$LAB_USER"
+  chk "${LAB_USER} has sudo without a password" sudo -n true
+  check_os "servera" "$(os_of_local)"
+  if [ "$REQUIRE_SELINUX_ENFORCING" = yes ]; then
+    chk "SELinux is enforcing" test "$(getenforce)" = Enforcing
+  fi
+  chk "This VM has the lab address ${SERVERA_IP}" has_addr "$SERVERA_IP"
+  for h in workstation servera serverb; do
+    chk "The name $h points to this VM" points_here "$h"
+  done
+  chk "Python 3 is installed (oslab login and connect use it)" has_python
+  chk "This VM has internet access" curl -s -m 8 -o /dev/null "${INTERNET_TEST_URL}"
+  echo
+  if [ "$fail" -eq 0 ]; then
+    echo "All $pass checks passed. Your lab is ready. Take a snapshot of the VM named clean-install."
+    exit 0
+  fi
+  echo "$fail of $((pass + fail)) checks failed. Fix them before Session 1."
+  exit 1
+fi
 
 echo "Checking the OpenSprig RHCSA lab"
 chk "This machine is workstation.${LAB_DOMAIN}" test "$(hostname -f)" = "workstation.${LAB_DOMAIN}"
