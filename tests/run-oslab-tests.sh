@@ -50,7 +50,7 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.5.0 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.5.1 ]'
 touch "$WORK/closed"
 out="$(oslab grade files-review 2>&1)"
 check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'
@@ -116,10 +116,10 @@ echo "=== the per-VM fixer (fix-node.sh)"
 check "fix-node tests pass" 'bash "$ROOT/tests/run-fix-node-tests.sh" >/dev/null'
 
 echo "=== verify"
-out="$(oslab verify files-review vim-edit files-manage --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
-check "three labs pass" '[ "$(grep -cE "^(files-review|vim-edit|files-manage) +PASS" <<<"$out")" = 3 ]'
+out="$(oslab verify files-review vim-edit files-manage files-links --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
+check "four labs pass" '[ "$(grep -cE "^(files-review|vim-edit|files-manage|files-links) +PASS" <<<"$out")" = 4 ]'
 check "checks fail before the solution" '[[ "$out" == *"checks fail before the solution, as they should"* ]]'
-check "a verify result per lab was sent" '[ "$(grep -c "\"kind\": \"verify\"" "$WORK/runs.jsonl")" = 3 ]'
+check "a verify result per lab was sent" '[ "$(grep -c "\"kind\": \"verify\"" "$WORK/runs.jsonl")" = 4 ]'
 check "steps are sent" '[ "$(last "len(r[\"steps\"])")" -ge 4 ]'
 out="$(oslab verify register-system --yes --no-send 2>&1)"
 check "a lab that needs a person is MANUAL" 'grep -qE "^register-system +MANUAL" <<<"$out"'

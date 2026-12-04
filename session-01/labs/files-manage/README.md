@@ -56,7 +56,9 @@ All commands below run on servera in your home directory (`cd ~`).
    [student@servera ~]$ rm ~/obsolete-notes.txt
    ```
 
-## Verify your work (no grade for this exercise)
+## Check your work
+On workstation run `oslab grade files-manage` (or press **Check** on the lab page). Each check names the step it
+proves. Your tree should look like this:
 ```
 [student@servera ~]$ ls -R media
 media:

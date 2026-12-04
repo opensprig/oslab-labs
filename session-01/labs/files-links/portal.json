@@ -2,7 +2,7 @@
   "format": 1,
   "key": "files-links",
   "title": "Create Links Between Files",
-  "instructions": "Create a hard link and a symbolic link to the same file on servera, then see how each behaves when the original is changed, deleted or replaced. This is a guided exercise with no grade, so use the tasks to confirm what you observe.",
+  "instructions": "Create a hard link and a symbolic link to the same file on servera, then see how each behaves when the original is changed, deleted or replaced. Start the lab on workstation, do the tasks on servera, then press Check (or run oslab grade files-links on workstation) to see which steps are done.",
   "snapshot_first": false,
   "duration_minutes": null,
   "steps": [

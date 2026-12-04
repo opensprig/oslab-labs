@@ -2,7 +2,7 @@
   "format": 1,
   "key": "files-manage",
   "title": "Manage Files with Command-line Tools",
-  "instructions": "Build a small media workspace on servera and practise creating, copying, moving, renaming and deleting files and directories. This is a guided exercise with no grade, so check your own work against the result described in the tasks.",
+  "instructions": "Build a small media workspace on servera and practise creating, copying, moving, renaming and deleting files and directories. Start the lab on workstation, do the tasks on servera, then press Check (or run oslab grade files-manage on workstation) to see which steps are done.",
   "snapshot_first": false,
   "duration_minutes": null,
   "steps": [

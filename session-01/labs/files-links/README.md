@@ -71,7 +71,10 @@ Quarterly report v1
    ```
    The symbolic link follows the **path**, so it shows the new file. The hard link still holds the **old data** (the old inode).
 
-## Verify your work (no grade for this exercise)
+## Check your work
+On workstation run `oslab grade files-links` (or press **Check** on the lab page) after step 7. Each check names the
+step it proves. What you should have seen on the way:
+
 | Question | How to check | Expected |
 |---|---|---|
 | Are the hard link and original the same file? | `ls -li` before step 6 | same inode, link count 2 |

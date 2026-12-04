@@ -22,7 +22,7 @@
 #   oslab version              show the oslab version
 set -euo pipefail
 
-OSLAB_VERSION="1.5.0"
+OSLAB_VERSION="1.5.1"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
@@ -214,7 +214,7 @@ case "$action" in
         ;;
       grade)
         if [ "$TYPE" = "guided" ] && [ ! -f "$dir/grade.sh" ]; then
-          echo "oslab: guided exercises are not graded."; exit 1
+          echo "oslab: $2 has no automatic check. Tick each step on the lab page when you have done it."; exit 3
         fi
         [ -f "$dir/grade.sh" ] || { echo "oslab: this lab has no grade.sh." >&2; exit 1; }
         results="$(mktemp "${TMPDIR:-/tmp}/oslab-results.XXXXXX")"
