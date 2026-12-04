@@ -127,6 +127,15 @@ check "config shows the lab size" 'single oslab config | grep -q "LAB_MODE.*sing
 lp() { bash -c '. "$1/lib/common.sh"; lab_part "$2" "$3"' _ "$ROOT" "$1" "$2"; }
 check "partition names for sd and NVMe disks" '[ "$(lp /dev/sdb 1)" = /dev/sdb1 ] && [ "$(lp /dev/nvme0n2 2)" = /dev/nvme0n2p2 ] && [ "$(lp /dev/vdb 1)" = /dev/vdb1 ]'
 
+echo "=== a check that needs sudo says when sudo asks for a password"
+mkdir -p "$WORK/pwsudo"
+printf '#!/bin/sh\necho "sudo: a password is required" >&2\nexit 1\n' > "$WORK/pwsudo/sudo"; chmod +x "$WORK/pwsudo/sudo"
+out="$(PATH="$WORK/pwsudo:$PATH" bash -c '. "$1/lib/common.sh"; check_sudo_on "httpd runs" servera true; check_sudo_on "sshd runs" servera true' _ "$ROOT" 2>&1 || true)"
+check "the failed check names the cause" '[[ "$out" == *"[ FAIL ] httpd runs (sudo on servera asks for a password)"* ]]'
+check "the fix is printed once" '[ "$(grep -c "NOPASSWD" <<<"$out")" = 1 ]'
+out="$(bash -c '. "$1/lib/common.sh"; check_sudo_on "a real failure" servera false' _ "$ROOT" 2>&1 || true)"
+check "other failures stay plain" '[[ "$out" == *"[ FAIL ] a real failure"* ]] && [[ "$out" != *"asks for a password"* ]]'
+
 echo "=== lab pages for the portal (portal.json)"
 check "every lab page follows the portal's rules and names the grade steps" 'python3 "$ROOT/tests/check-portal.py" >/dev/null'
 

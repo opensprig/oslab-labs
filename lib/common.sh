@@ -96,13 +96,31 @@ check_on() {
   fi
 }
 
-# check_sudo_on DESCRIPTION HOST 'COMMAND STRING' : same, but the command runs as root.
+# sudo_ok HOST : sudo works without a password on HOST as the lab user (checked once per run).
+declare -A _OSLAB_SUDO=()
+sudo_ok() {
+  local h="$1"
+  if [ -z "${_OSLAB_SUDO[$h]:-}" ]; then
+    if on "$h" 'sudo -n true' >/dev/null 2>&1; then _OSLAB_SUDO[$h]=yes; else _OSLAB_SUDO[$h]=no; fi
+  fi
+  [ "${_OSLAB_SUDO[$h]}" = yes ]
+}
+
+# check_sudo_on DESCRIPTION HOST 'COMMAND STRING' : same, but the command runs as root. When it fails because sudo
+# asks for a password (oslab and `oslab connect` run without a terminal), the result says so.
 check_sudo_on() {
   local desc="$1" host="$2" cmd="$3"
   if on_sudo "$host" "$cmd" >/dev/null 2>&1; then
     pass "$desc"
-  else
+  elif sudo_ok "$host"; then
     fail "$desc"
+  else
+    fail "$desc (sudo on $host asks for a password)"
+    if [ "${_OSLAB_SUDO_TOLD:-}" != yes ]; then
+      _OSLAB_SUDO_TOLD=yes
+      printf '         sudo needs a password on %s, so oslab cannot check this. The kickstart gives %s passwordless sudo;\n' "$host" "$LAB_USER"
+      printf '         on a VM installed by hand, run there:  echo "%s ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/%s\n' "$LAB_USER" "$LAB_USER"
+    fi
   fi
 }
 
