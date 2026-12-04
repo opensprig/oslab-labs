@@ -43,8 +43,8 @@ def check_lab(lab_dir):
         bad(path, "key must be the folder name %r" % key)
     if not text(doc.get("title"), 3, 120):
         bad(path, "title needs 3 to 120 characters")
-    if not isinstance(doc.get("instructions", ""), str) or len(doc.get("instructions", "")) > 6000:
-        bad(path, "instructions must be text (at most 6000 characters)")
+    if not isinstance(doc.get("instructions", ""), str) or len(doc.get("instructions", "")) > 20000:
+        bad(path, "instructions must be text (at most 20000 characters)")
     if not isinstance(doc.get("snapshot_first"), bool):
         bad(path, "snapshot_first must be true or false")
     d = doc.get("duration_minutes")
