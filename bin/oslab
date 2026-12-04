@@ -10,7 +10,10 @@
 #   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
 #                              so grades show on your lab pages
 #   oslab connect              let your lab pages run Start, Check and Finish here (leave it open)
-#   oslab doctor               check that your lab VMs are ready (your dashboard shows Lab ready)
+#   oslab doctor [--fix|--check]
+#                              check that your lab VMs are ready (your dashboard shows Lab ready) and
+#                              offer to fix sudo, names, the lab address, SSH keys, SELinux and time sync;
+#                              --fix fixes without asking, --check only checks
 #   oslab status               show the account this workstation is linked to
 #   oslab logout               unlink this workstation
 #   oslab verify LAB... | --session NN | --all [--quick] [--yes]
@@ -19,7 +22,7 @@
 #   oslab version              show the oslab version
 set -euo pipefail
 
-OSLAB_VERSION="1.4.0"
+OSLAB_VERSION="1.5.0"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
@@ -41,6 +44,8 @@ export OSLAB_ROOT="$ROOT"
 . "$ROOT/lib/common.sh"
 # shellcheck disable=SC1091
 . "$ROOT/lib/verify.sh"
+# shellcheck disable=SC1091
+. "$ROOT/lib/doctor.sh"
 
 usage() {
   awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$SELF"
@@ -154,16 +159,32 @@ case "$action" in
     portal "$action"
     ;;
   doctor)
-    [ $# -eq 1 ] || usage 1
+    shift
+    mode=ask
+    for a in "$@"; do
+      case "$a" in --fix) mode=fix ;; --check) mode=check ;; *) usage 1 ;; esac
+    done
     results="$(mktemp "${TMPDIR:-/tmp}/oslab-doctor.XXXXXX")"
     trap 'rm -f "$results"' EXIT
     started="$(date +%s)"
-    export OSLAB_RESULTS="$results"
-    set +e
-    bash "$ROOT/session-00-environment/bootstrap/verify-env.sh"
-    rc=$?
-    set -e
-    unset OSLAB_RESULTS
+    rc=0
+    doctor_check "$results" || rc=$?
+    # Something is wrong: fix it when asked to (--fix), or offer to when a person is at the terminal.
+    if [ "$rc" -ne 0 ] && [ "$mode" != check ]; then
+      if [ "$mode" = fix ] || { [ -t 0 ] && doctor_offer; }; then
+        echo
+        echo "Fixing"
+        doctor_fix
+        echo
+        : > "$results"
+        started="$(date +%s)"
+        rc=0
+        doctor_check "$results" || rc=$?
+        doctor_todo_report
+      else
+        echo "Run 'oslab doctor --fix' to let oslab fix what it can."
+      fi
+    fi
     if [ "${OSLAB_SEND_RESULTS:-yes}" = yes ] && [ -f "$(config_dir)/token" ]; then
       portal doctor --rc "$rc" --results "$results" --started "$started" || true
     elif [ ! -f "$(config_dir)/token" ]; then

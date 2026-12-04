@@ -16,6 +16,7 @@ oslab info   files-manage  # what the lab is about
 oslab start  files-manage  # prepare the VMs
 oslab grade  files-review  # check your work (graded labs only)
 oslab finish files-manage  # clean up
+oslab doctor                 # check the three VMs; offers to fix sudo, names, SSH keys, SELinux
 oslab login you@example.com  # once: link workstation to your account (the email you sign in with)
 oslab connect                # while you study: the lab page's Start, Check and Finish run here
 ```

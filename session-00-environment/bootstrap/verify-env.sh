@@ -14,6 +14,8 @@ fail=0
 # `oslab doctor` sets OSLAB_RESULTS and sends these lines to the learning portal (your dashboard shows Lab ready).
 record() { if [ -n "${OSLAB_RESULTS:-}" ]; then printf '%s\t%s\t\n' "$1" "$2" >> "$OSLAB_RESULTS" 2>/dev/null || true; fi; }
 ok()  { printf '  [ PASS ] %s\n' "$1"; pass=$((pass + 1)); record PASS "$1"; }
+# Not counted: things the course needs later, or that `oslab doctor` keeps right (shown, never sent as a failure).
+note() { printf '  [ INFO ] %s\n' "$1"; }
 bad() { printf '  [ FAIL ] %s\n' "$1"; fail=$((fail + 1)); record FAIL "$1"; }
 chk() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
 
@@ -39,6 +41,29 @@ points_here() {
 has_python() { command -v python3 || [ -x /usr/libexec/platform-python ]; }
 has_addr() { ip -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -qxF "$1"; }
 
+# later_notes HOST... : INFO lines for what the course needs later (registration from session 5, extra disks from
+# session 15) and for time sync. "local" is this VM.
+later_notes() {
+  local h
+  for h in "$@"; do
+    if [ "$h" = local ]; then
+      run() { bash -c "$1"; }
+      h="$(hostname -s 2>/dev/null || echo this VM)"
+    else
+      remote "$h" true >/dev/null 2>&1 || continue   # not reachable: the checks above already say so
+      run() { remote "$h" "$1"; }
+    fi
+    run 'test -s /etc/pki/consumer/cert.pem' >/dev/null 2>&1 ||
+      note "$h is not registered with Red Hat yet: the session 1 lab register-system does it (needed from session 5)"
+    run 'systemctl is-active chronyd' >/dev/null 2>&1 ||
+      note "chronyd is not running on $h, so its clock may drift: oslab doctor --fix starts it"
+    case "$h" in servera*)
+      run "lsblk -dn $LAB_DISK1" >/dev/null 2>&1 ||
+        note "$h has no extra disk $LAB_DISK1 yet: add a 1 GB disk before session 15 and a second before session 16" ;;
+    esac
+  done
+}
+
 if [ "${LAB_MODE:-three}" = single ]; then
   echo "Checking the OpenSprig RHCSA lab (one VM)"
   chk "This machine is servera.${LAB_DOMAIN}" test "$(hostname -f)" = "servera.${LAB_DOMAIN}"
@@ -55,12 +80,13 @@ if [ "${LAB_MODE:-three}" = single ]; then
   done
   chk "Python 3 is installed (oslab login and connect use it)" has_python
   chk "This VM has internet access" curl -s -m 8 -o /dev/null "${INTERNET_TEST_URL}"
+  later_notes local
   echo
   if [ "$fail" -eq 0 ]; then
     echo "All $pass checks passed. Your lab is ready. Take a snapshot of the VM named clean-install."
     exit 0
   fi
-  echo "$fail of $((pass + fail)) checks failed. Fix them before Session 1."
+  echo "$fail of $((pass + fail)) checks failed. 'oslab doctor' offers to fix most of them; fix the rest before Session 1."
   exit 1
 fi
 
@@ -83,11 +109,12 @@ for h in servera serverb; do
   fi
   chk "$h has internet access" remote "$h" "curl -s -m 8 -o /dev/null ${INTERNET_TEST_URL}"
 done
+later_notes local servera serverb
 
 echo
 if [ "$fail" -eq 0 ]; then
   echo "All $pass checks passed. Your lab is ready. Take a snapshot of each VM named clean-install."
   exit 0
 fi
-echo "$fail of $((pass + fail)) checks failed. Fix them before Session 1."
+echo "$fail of $((pass + fail)) checks failed. 'oslab doctor' offers to fix most of them; fix the rest before Session 1."
 exit 1

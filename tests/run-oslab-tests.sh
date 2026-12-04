@@ -50,7 +50,7 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.4.0 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.5.0 ]'
 touch "$WORK/closed"
 out="$(oslab grade files-review 2>&1)"
 check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'
@@ -86,6 +86,34 @@ out="$(oslab doctor 2>&1 || true)"
 check "doctor runs the environment check" '[[ "$out" == *"Checking the OpenSprig RHCSA lab"* ]]'
 check "doctor sends every check" '[ -s "$WORK/runs-doctor.jsonl" ] && [ "$(python3 -c "import json; r=json.loads(open(\"$WORK/runs-doctor.jsonl\").readline()); print(len(r[\"checks\"]) > 5 and \"client\" in r)")" = True ]'
 check "doctor says where to look" '[[ "$out" == *"your dashboard"* ]]'
+
+echo "=== doctor fixes what it can, then checks again"
+FIXLOG="$WORK/fix-calls"; : > "$FIXLOG"
+printf '#!/usr/bin/env bash\necho "fix-node $1 domain=${LAB_DOMAIN:-unset} local=${OSLAB_LOCAL:-no}" >> %q\necho "  [ FIXED ] $1: something"\n' "$FIXLOG" > "$WORK/fix-node-stub.sh"
+mkdir -p "$WORK/names"
+printf '#!/bin/sh\ncase "$2" in workstation|servera|serverb) echo "172.25.250.10 $2"; exit 0 ;; esac\nexec /usr/bin/getent "$@"\n' > "$WORK/names/getent"; chmod +x "$WORK/names/getent"
+out="$(LAB_USER=nobody-here oslab doctor --fix 2>&1 || true)"
+check "it fixes only as the lab user" '[[ "$out" == *"run '"'"'oslab doctor'"'"' as nobody-here"* ]] && [ ! -s "$FIXLOG" ]'
+export OSLAB_DOCTOR_ANY_USER=yes   # the tests run as another user than student
+before="$(wc -l < "$WORK/runs-doctor.jsonl")"
+out="$(PATH="$WORK/names:$PATH" OSLAB_FIX_NODE="$WORK/fix-node-stub.sh" oslab doctor --fix 2>&1 || true)"
+check "it fixes this VM as root, with the lab settings" 'grep -q "fix-node workstation domain=lab.example.com local=yes" "$FIXLOG"'
+check "it fixes servera and serverb over SSH" 'grep -q "fix-node servera domain=lab.example.com local=no" "$FIXLOG" && grep -q "fix-node serverb domain=lab.example.com" "$FIXLOG"'
+check "it checks again and sends only that result" '[ "$(grep -c "Checking the OpenSprig RHCSA lab" <<<"$out")" = 2 ] && [ "$(wc -l < "$WORK/runs-doctor.jsonl")" = $((before + 1)) ]'
+check "it shows what it fixed" '[[ "$out" == *"[ FIXED ] servera: something"* ]]'
+: > "$FIXLOG"
+out="$(OSLAB_FIX_NODE="$WORK/fix-node-stub.sh" oslab doctor --check 2>&1 || true)"
+check "--check only checks" '[[ "$out" != *"Fixing"* ]] && [ ! -s "$FIXLOG" ]'
+out="$(OSLAB_FIX_NODE="$WORK/fix-node-stub.sh" oslab doctor </dev/null 2>&1 || true)"
+check "without a terminal it says how to fix, and changes nothing" '[[ "$out" == *"oslab doctor --fix"* ]] && [ ! -s "$FIXLOG" ]'
+check "later needs are shown but not counted" '[[ "$out" == *"[ INFO ]"*"register-system"* ]]'
+out="$(PATH="$WORK/names:$PATH" OSLAB_FIX_NODE="$WORK/fix-node-stub.sh" LAB_MODE=single LAB_USER="$(id -un)" oslab doctor --fix 2>&1 || true)"
+check "one-VM lab: only this VM is fixed" '[ "$(cat "$FIXLOG")" = "fix-node single domain=lab.example.com local=yes" ]'
+
+unset OSLAB_DOCTOR_ANY_USER
+
+echo "=== the per-VM fixer (fix-node.sh)"
+check "fix-node tests pass" 'bash "$ROOT/tests/run-fix-node-tests.sh" >/dev/null'
 
 echo "=== verify"
 out="$(oslab verify files-review vim-edit files-manage --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }

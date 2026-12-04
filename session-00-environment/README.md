@@ -115,6 +115,19 @@ Then run the environment check once more with `oslab doctor`: it runs the same c
 result on your dashboard in the learning portal (**Lab ready**, or what to fix). Your instructor sees who is ready
 before the first class.
 
+When a check fails, `oslab doctor` offers to fix it for you, on workstation, servera and serverb:
+
+- sudo without a password for `student` (it asks for the student password once per VM; if student may not use sudo
+  at all, for the root password)
+- the lab address on workstation, the host names, and the three machine names in `/etc/hosts`
+- SSH key login to servera and serverb, including a VM that was reinstalled (its old host key is forgotten)
+- SELinux enforcing, now and after a restart, and `chronyd` keeping the time
+
+It changes only what is wrong, checks again, and lists what is left for you to do (for example a VM that does not
+answer: run `configure-network.sh` on its console). `oslab doctor --fix` fixes without asking, `oslab doctor --check`
+only checks. INFO lines are not failures: they say what the course needs later (registration in session 1, extra
+disks before sessions 15 and 16).
+
 Each time you study, run this in a terminal on workstation and leave that window open:
 ```
 oslab connect
@@ -205,6 +218,7 @@ example `/dev/nvme0n2`), and in the storage labs use those names where a step sa
 `/dev/nvme0n2` is `/dev/nvme0n2p1`).
 
 ## Troubleshooting
+- Run `oslab doctor` on workstation first: it fixes most problems itself and says what is left.
 - Ask in the community group and include the output of `verify-env.sh`.
 - `ip -br a` shows the addresses. servera must show both its NAT address and 172.25.250.10 on the same adapter.
 - More than one adapter, or the wrong one was picked? Pass the name: `sudo bash configure-network.sh servera <nic>`.
