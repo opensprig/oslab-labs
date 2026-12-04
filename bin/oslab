@@ -158,13 +158,19 @@ case "$action" in
   info|start|grade|finish)
     [ $# -eq 2 ] || usage 1
     dir="$(find_lab "$2")"
+    SNAPSHOT=no
     load_conf "$dir"
     case "$action" in
       info)
         printf 'Lab:    %s\nTitle:  %s\nType:   %s\nRun on: %s\n\n' "$2" "$TITLE" "$TYPE" "$HOSTS"
         cat "$dir/README.md"
         ;;
-      start)  run_script "$dir" setup.sh ;;
+      start)
+        if [ "${SNAPSHOT:-no}" = yes ]; then
+          echo "Reminder: this lab changes disks or boot settings. Take a snapshot of your VMs first, so you can go back."
+        fi
+        run_script "$dir" setup.sh
+        ;;
       grade)
         if [ "$TYPE" = "guided" ] && [ ! -f "$dir/grade.sh" ]; then
           echo "oslab: guided exercises are not graded."; exit 1
