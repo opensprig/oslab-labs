@@ -9,7 +9,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 RUNS_FILE = sys.argv[2]
 CLOSED_FLAG = sys.argv[3] if len(sys.argv) > 3 else ""
-STATE = {"polls": 0, "revoked": False, "email": ""}
+ACTIONS_FILE = sys.argv[4] if len(sys.argv) > 4 else ""  # actions the "lab page" asks for, served once each
+DONE_FILE = RUNS_FILE.replace(".jsonl", "-done.jsonl")
+STATE = {"polls": 0, "revoked": False, "email": "", "served": set(), "busy": 0}
 TOKEN = "osl_test_token"
 
 
@@ -76,6 +78,25 @@ class Handler(BaseHTTPRequestHandler):
             failed = sum(1 for c in body["checks"] if c["r"] == "FAIL")
             return self.answer(200, {"ok": True, "lab_found": True, "url": base + "/labs/x",
                                      "completed": body["kind"] == "grade" and failed == 0 and body["rc"] == 0})
+        if self.path == "/api/public/oslab/agent":
+            if not self.authorised():
+                return self.answer(401, {"error": "not linked"})
+            if body.get("busy"):
+                STATE["busy"] += 1
+                return self.answer(200, {"poll_after": 15})
+            if ACTIONS_FILE and os.path.exists(ACTIONS_FILE):
+                with open(ACTIONS_FILE) as handle:
+                    for action in json.load(handle):
+                        if action["id"] not in STATE["served"]:
+                            STATE["served"].add(action["id"])
+                            return self.answer(200, {"action": action, "poll_after": 2})
+            return self.answer(200, {"poll_after": 1})
+        if self.path == "/api/public/oslab/agent-done":
+            if not self.authorised():
+                return self.answer(401, {"error": "not linked"})
+            with open(DONE_FILE, "a") as handle:
+                handle.write(json.dumps(body) + "\n")
+            return self.answer(200, {"ok": True})
         if self.path == "/api/public/oslab/revoke":
             STATE["revoked"] = True
             return self.answer(200, {"ok": True})

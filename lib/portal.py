@@ -4,6 +4,7 @@
   portal.py login [EMAIL]
                    link this workstation to the OpenSprig account with this email (that account approves
                    a code in the portal; no other account can)
+  portal.py connect   let the lab pages run Start, Check and Finish on this workstation (runs until Ctrl+C)
   portal.py status    show the account this workstation is linked to
   portal.py logout    unlink this workstation (the link is also removed in the portal)
   portal.py report --kind grade|verify --lab LAB --rc N --results FILE --started EPOCH
@@ -12,17 +13,26 @@
 Only the Python standard library is used, so it runs on the Python that RHEL 8, 9 and 10 ship
 (3.6 or newer). The link is a token kept in ~/.config/oslab/token (mode 600). It can only send
 lab results for its own account; it cannot read anything from the portal.
+
+oslab connect only asks the portal for work (nothing connects in). The portal can only name a lab and one of
+start, check or finish; oslab then runs its own `oslab start|grade|finish <lab>` from this copy of the labs.
 """
 import argparse
+import fcntl
+import glob
 import json
 import os
 import platform
 import re
+import signal
 import socket
+import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
+from collections import deque
 
 VERSION = os.environ.get("OSLAB_VERSION", "dev")
 PORTAL = os.environ.get("OSLAB_PORTAL_URL", "https://learning.opensprig.com").rstrip("/")
@@ -32,6 +42,9 @@ TOKEN_FILE = os.path.join(CONFIG_DIR, "token")
 MAX_CHECKS = 200
 MAX_STEPS = 12
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+LAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
+# What the lab page may ask for, the oslab command it runs, and how long that may take (seconds).
+ACTIONS = {"start": ("start", 1800), "check": ("grade", 900), "finish": ("finish", 1800)}
 
 
 class PortalError(Exception):
@@ -299,6 +312,177 @@ def cmd_logout(_args):
     return 0
 
 
+# ---- oslab connect --------------------------------------------------------------------
+
+def stamp():
+    return time.strftime("%H:%M:%S")
+
+
+def take_lock():
+    """One oslab connect per workstation: a second one would run the same action twice."""
+    os.makedirs(CONFIG_DIR, mode=0o700, exist_ok=True)
+    fd = os.open(os.path.join(CONFIG_DIR, "connect.lock"), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
+
+
+def lab_exists(lab):
+    root = os.environ.get("OSLAB_ROOT", "")
+    return any(os.path.isdir(d) for d in glob.glob(os.path.join(root, "session-*", "labs", lab)))
+
+
+def run_action(action, token):
+    """Runs the local oslab command for an action from the lab page, showing its output here. Returns
+    (exit code, the last lines it printed). Anything but a known lab name and start/check/finish is refused."""
+    kind, lab = action.get("kind"), str(action.get("lab") or "")
+    if kind not in ACTIONS or not LAB_RE.match(lab):
+        print("[%s] Refused a request this version of oslab does not know." % stamp())
+        return 2, "oslab connect refused an unknown request."
+    if not lab_exists(lab):
+        print("[%s] The lab %s is not in your copy of the labs. Run: git -C ~/rhcsa10-labs pull" % (stamp(), lab))
+        return 127, "The lab %s is not in your copy of the labs. Run: git -C ~/rhcsa10-labs pull" % lab
+    command, limit = ACTIONS[kind]
+    print()
+    print("[%s] From your lab page: oslab %s %s" % (stamp(), command, lab))
+    tail = deque(maxlen=20)
+    stop = threading.Event()
+
+    def busy():
+        # Tell the portal every 15 s that this workstation is still working on it.
+        while not stop.wait(15):
+            try:
+                call("POST", "/agent", {"busy": action.get("id"), "version": VERSION}, token=token, timeout=10)
+            except PortalError:
+                pass
+
+    beat = threading.Thread(target=busy)
+    beat.daemon = True
+    beat.start()
+    # Its own process group, so a time limit or Ctrl+C stops the whole command (ssh included), not only oslab.
+    proc = subprocess.Popen([os.environ.get("OSLAB_BIN", "oslab"), command, lab], stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True,
+                            encoding="utf-8", errors="replace", start_new_session=True)
+
+    def stop_group(sig):
+        try:
+            os.killpg(proc.pid, sig)
+        except OSError:
+            pass
+
+    timer = threading.Timer(limit, stop_group, (signal.SIGKILL,))
+    timer.daemon = True
+    timer.start()
+    try:
+        for line in proc.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            tail.append(line.rstrip("\n"))
+        rc = proc.wait()
+    except KeyboardInterrupt:
+        stop_group(signal.SIGINT)
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            stop_group(signal.SIGKILL)
+        raise
+    finally:
+        timer.cancel()
+        stop.set()
+    if rc < 0:
+        rc = -1
+        tail.append("Stopped after %d minutes." % (limit // 60))
+    return rc, "\n".join(tail)
+
+
+def report_action(action, token, rc, output, started):
+    body = {"id": action.get("id"), "rc": max(-1, min(255, rc)), "output": output[-2000:],
+            "seconds": max(0, int(time.time() - started))}
+    for _ in range(3):
+        try:
+            status, _answer = call("POST", "/agent-done", body, token=token, timeout=20)
+            return status
+        except PortalError:
+            time.sleep(3)
+    return 0
+
+
+def cmd_connect(_args):
+    token = read_token()
+    if not token:
+        print("This workstation is not linked yet. Run 'oslab login EMAIL' first.", file=sys.stderr)
+        return 1
+    if os.environ.get("OSLAB_SEND_RESULTS", "yes") != "yes":
+        print("oslab: OSLAB_SEND_RESULTS is no, so Check on the lab page could not show your results. Remove that "
+              "setting to use oslab connect.", file=sys.stderr)
+        return 1
+    if take_lock() is None:
+        print("oslab connect is already running on this workstation, in another window.", file=sys.stderr)
+        return 1
+    try:
+        status, me = call("GET", "/whoami", token=token)
+    except PortalError as err:
+        return cannot_reach(err)
+    if status == 401:
+        forget_token()
+        print("The link was removed in the portal. Run 'oslab login EMAIL' to link this workstation again.")
+        return 1
+    if status != 200:
+        print("The portal answered %s. Try again later." % status, file=sys.stderr)
+        return 1
+    print("Connected to %s as %s." % (PORTAL, who(me)))
+    print("Leave this window open: Start, Check and Finish on your lab pages now run here. Ctrl+C disconnects.")
+    limit = int(os.environ.get("OSLAB_CONNECT_MAX_ACTIONS", "0") or 0)  # for the offline tests
+    handled = 0
+    trouble = 0
+    action = None
+    try:
+        while True:
+            try:
+                status, answer = call("POST", "/agent", {"version": VERSION}, token=token, timeout=20)
+            except PortalError as err:
+                trouble += 1
+                if trouble == 1:
+                    print("[%s] Lost contact with the portal (%s). Trying again..." % (stamp(), err))
+                time.sleep(min(30, 5 * trouble))
+                continue
+            if trouble:
+                print("[%s] Back in contact with the portal." % stamp())
+                trouble = 0
+            if status == 401:
+                forget_token()
+                print("The link was removed in the portal. Run 'oslab login EMAIL' to link this workstation again.")
+                return 1
+            if status == 404:
+                print("The learning portal does not offer oslab connect yet. Type the oslab commands instead.",
+                      file=sys.stderr)
+                return 1
+            if status != 200:
+                time.sleep(15)
+                continue
+            action = answer.get("action")
+            if action:
+                started = time.time()
+                rc, output = run_action(action, token)
+                report_action(action, token, rc, output, started)
+                print("[%s] %s" % (stamp(), "Done." if rc == 0 else "Finished with exit code %d." % rc))
+                action = None
+                handled += 1
+                if limit and handled >= limit:
+                    return 0
+                continue
+            time.sleep(max(1, min(60, int(answer.get("poll_after", 15)))))
+    except KeyboardInterrupt:
+        print()
+        if action:
+            report_action(action, token, 130, "Stopped on workstation (Ctrl+C).", time.time())
+        print("Disconnected. Run 'oslab connect' again to use Start, Check and Finish on your lab pages.")
+        return 0
+
+
 def read_results(path):
     checks = []
     try:
@@ -396,6 +580,7 @@ def main(argv=None):
     login = sub.add_parser("login")
     login.add_argument("email", nargs="?")
     sub.add_parser("status")
+    sub.add_parser("connect")
     sub.add_parser("logout")
     rep = sub.add_parser("report")
     rep.add_argument("--kind", choices=("grade", "verify"), required=True)
@@ -406,7 +591,8 @@ def main(argv=None):
     rep.add_argument("--started", type=int, default=0)
     rep.add_argument("--os-release", dest="os_release")
     args = parser.parse_args(argv)
-    commands = {"login": cmd_login, "status": cmd_status, "logout": cmd_logout, "report": cmd_report}
+    commands = {"login": cmd_login, "status": cmd_status, "logout": cmd_logout, "report": cmd_report,
+                "connect": cmd_connect}
     if args.command not in commands:
         parser.print_help()
         return 2

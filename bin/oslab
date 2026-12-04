@@ -8,6 +8,7 @@
 #   oslab finish LAB           clean up after a lab
 #   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
 #                              so grades show on your lab pages
+#   oslab connect              let your lab pages run Start, Check and Finish here (leave it open)
 #   oslab status               show the account this workstation is linked to
 #   oslab logout               unlink this workstation
 #   oslab verify LAB... | --session NN | --all [--quick] [--yes]
@@ -16,7 +17,7 @@
 #   oslab version              show the oslab version
 set -euo pipefail
 
-OSLAB_VERSION="1.2.0"
+OSLAB_VERSION="1.3.0"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
@@ -88,7 +89,7 @@ portal() {
     return 1
   fi
   OSLAB_VERSION="$OSLAB_VERSION" OSLAB_PORTAL_URL="$OSLAB_PORTAL_URL" OSLAB_CONFIG_DIR="$(config_dir)" \
-    "$py" "$ROOT/lib/portal.py" "$@"
+    OSLAB_BIN="$SELF" OSLAB_SEND_RESULTS="${OSLAB_SEND_RESULTS:-yes}" "$py" "$ROOT/lib/portal.py" "$@"
 }
 
 # login_tip : remind people who have not linked this workstation, at most once a day.
@@ -146,7 +147,7 @@ case "$action" in
     [ $# -le 2 ] || usage 1
     portal login ${2:+"$2"}
     ;;
-  status|logout)
+  status|logout|connect)
     [ $# -eq 1 ] || usage 1
     portal "$action"
     ;;

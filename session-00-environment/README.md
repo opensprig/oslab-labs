@@ -107,6 +107,15 @@ link, and you can also remove it in the portal under **My profile → Lab machin
 
 Already cloned the labs before? Update them first with `git -C ~/rhcsa10-labs pull`.
 
+Each time you study, run this in a terminal on workstation and leave that window open:
+```
+oslab connect
+```
+The **Start lab**, **Check** and **Finish lab** buttons on your lab pages then run `oslab start`, `oslab grade` and
+`oslab finish` on workstation for you, and the window shows them running. The portal only names the lab and the action;
+oslab runs its own scripts from your copy of the labs, and nothing connects into your laptop. Ctrl+C disconnects. You
+can still type the same commands yourself at any time.
+
 ## 7. Snapshot
 Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a machine, you can go back.
 

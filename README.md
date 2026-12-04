@@ -15,12 +15,18 @@ oslab start  files-manage  # prepare the VMs
 oslab grade  files-review  # check your work (graded labs only)
 oslab finish files-manage  # clean up
 oslab login you@example.com  # once: link workstation to your account (the email you sign in with)
+oslab connect                # while you study: the lab page's Start, Check and Finish run here
 ```
 
 After `oslab login`, each `oslab grade` also sends its PASS and FAIL lines to the lab's page in the OpenSprig learning
 portal (https://learning.opensprig.com). Only the account with that email can approve the link, and each link works
 once. Results are kept only while the lab is open for you in the portal (for a class, from its session time), the same
 as the lab page. The portal never sends commands or code to your VMs.
+
+With `oslab connect` running on workstation (leave its window open), the **Start lab**, **Check** and **Finish lab**
+buttons on a lab page run `oslab start`, `oslab grade` and `oslab finish` there for you, and you watch them run in that
+window. oslab only asks the portal for work: the portal can name a lab and one of those three actions, and oslab runs its
+own scripts from your copy of the labs. Nothing connects into your laptop. Ctrl+C disconnects.
 
 ## For instructors: verify the labs
 Before students rely on a lab's checks, run it end to end on a practice set of VMs (take snapshots first):
