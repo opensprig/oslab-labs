@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "key": "process-control",
+  "title": "Monitor and Manage Linux Processes",
+  "instructions": "Find processes on servera, change the priority of a busy process, pause it with a signal, stop an unwanted process and start your own low-priority background job. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup starts a busy script (labhog.sh) and a sleep 7777 process.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start process-control\nssh servera"
+    },
+    {
+      "id": "find",
+      "title": "Find the PID of labhog.sh and save it in ~/hog.pid",
+      "hint": "pgrep with -f, or ps and grep.",
+      "solution": "pgrep -f labhog.sh > ~/hog.pid\ncat ~/hog.pid"
+    },
+    {
+      "id": "renice",
+      "title": "Set the niceness of labhog.sh to 15",
+      "hint": "renice -n 15 -p PID.",
+      "solution": "renice -n 15 -p $(cat ~/hog.pid)\nps -o pid,ni,stat,cmd -p $(cat ~/hog.pid)"
+    },
+    {
+      "id": "stop",
+      "title": "Pause labhog.sh with a signal (do not kill it)",
+      "hint": "SIGSTOP. The state becomes T.",
+      "solution": "kill -STOP $(cat ~/hog.pid)\nps -o pid,stat,cmd -p $(cat ~/hog.pid)"
+    },
+    {
+      "id": "term",
+      "title": "Terminate the process sleep 7777",
+      "hint": "pgrep, then kill (SIGTERM).",
+      "solution": "kill $(pgrep -f \"sleep 7777\")"
+    },
+    {
+      "id": "nohup",
+      "title": "Start sleep 6666 in the background with niceness 10 so it survives logout",
+      "hint": "nohup, nice -n 10, and &.",
+      "solution": "nohup nice -n 10 sleep 6666 >/dev/null 2>&1 &"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade process-control"
+    }
+  ]
+}

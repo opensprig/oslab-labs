@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "selinux-troubleshooting",
+  "title": "Investigate and Resolve SELinux Issues",
+  "instructions": "A web site on servera fails to start or serve content because of SELinux. Find the causes, fix the port label, the file labels and a boolean, and keep SELinux in enforcing mode. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup configures a site that listens on port 8888 from /srv/labsite.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start selinux-troubleshooting\nssh servera"
+    },
+    {
+      "id": "fail",
+      "title": "Try to start httpd and read why it fails",
+      "hint": "systemctl start, then the audit log.",
+      "solution": "sudo systemctl start httpd\nsudo ausearch -m avc -ts recent | tail"
+    },
+    {
+      "id": "port",
+      "title": "Allow httpd to use TCP port 8888",
+      "hint": "Label the port http_port_t.",
+      "solution": "sudo semanage port -a -t http_port_t -p tcp 8888"
+    },
+    {
+      "id": "fcontext",
+      "title": "Label /srv/labsite and its files httpd_sys_content_t permanently",
+      "hint": "semanage fcontext, then restorecon.",
+      "solution": "sudo semanage fcontext -a -t httpd_sys_content_t \"/srv/labsite(/.*)?\"\nsudo restorecon -Rv /srv/labsite"
+    },
+    {
+      "id": "boolean",
+      "title": "Turn on httpd_enable_homedirs permanently",
+      "hint": "setsebool with -P.",
+      "solution": "sudo setsebool -P httpd_enable_homedirs on"
+    },
+    {
+      "id": "enable",
+      "title": "Start httpd and enable it at boot",
+      "hint": "enable --now.",
+      "solution": "sudo systemctl enable --now httpd"
+    },
+    {
+      "id": "test",
+      "title": "Test the site on port 8888",
+      "hint": "curl.",
+      "solution": "curl http://localhost:8888"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "SELinux must stay enforcing.",
+      "solution": "oslab grade selinux-troubleshooting"
+    }
+  ]
+}

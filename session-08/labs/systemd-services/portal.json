@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "key": "systemd-services",
+  "title": "Control Services and Daemons",
+  "instructions": "Start and enable a service, install and enable a web server, stop and disable an unwanted service and mask another so it cannot be started on servera. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup creates the services labping, labold and labmasked.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start systemd-services\nssh servera"
+    },
+    {
+      "id": "labping",
+      "title": "Start labping now and enable it at boot",
+      "hint": "One command can do both.",
+      "solution": "sudo systemctl enable --now labping\nsystemctl status labping"
+    },
+    {
+      "id": "httpd",
+      "title": "Install httpd, then start it and enable it at boot",
+      "hint": "dnf install, then enable --now.",
+      "solution": "sudo dnf install -y httpd\nsudo systemctl enable --now httpd"
+    },
+    {
+      "id": "labold",
+      "title": "Stop labold and disable it at boot",
+      "details": "labold is running and enabled.",
+      "hint": "disable --now.",
+      "solution": "sudo systemctl disable --now labold"
+    },
+    {
+      "id": "mask",
+      "title": "Mask labmasked so nothing can start it",
+      "hint": "systemctl mask.",
+      "solution": "sudo systemctl mask labmasked\nsystemctl is-enabled labmasked"
+    },
+    {
+      "id": "restart",
+      "title": "Restart httpd and check its status",
+      "hint": "restart, then status.",
+      "solution": "sudo systemctl restart httpd\nsystemctl status httpd"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade systemd-services"
+    }
+  ]
+}

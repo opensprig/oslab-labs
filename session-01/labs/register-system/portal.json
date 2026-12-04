@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "key": "register-system",
+  "title": "Register Systems for Red Hat Support",
+  "instructions": "Register your three lab machines (workstation, servera and serverb) with your free Red Hat Developer account so they can use Red Hat software repositories. Start the lab on workstation, work through the tasks on each machine, then run the grader on workstation to confirm all checks pass.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab on workstation",
+      "hint": "Run it on workstation as student. It only checks that servera and serverb are reachable.",
+      "solution": "oslab start register-system"
+    },
+    {
+      "id": "reg-workstation",
+      "title": "Register workstation",
+      "hint": "The tool is subscription-manager. It asks for your Red Hat Developer username and password.",
+      "solution": "sudo subscription-manager register\nsudo subscription-manager identity"
+    },
+    {
+      "id": "reg-servera",
+      "title": "Register servera",
+      "hint": "Log in with ssh first, register there, then exit back to workstation.",
+      "solution": "ssh servera\nsudo subscription-manager register\nsudo subscription-manager identity\nexit"
+    },
+    {
+      "id": "reg-serverb",
+      "title": "Register serverb",
+      "hint": "Same steps as servera, on serverb.",
+      "solution": "ssh serverb\nsudo subscription-manager register\nsudo subscription-manager identity\nexit"
+    },
+    {
+      "id": "repolist",
+      "title": "Confirm BaseOS and AppStream on every VM",
+      "hint": "A dnf subcommand lists enabled repositories. Look for BaseOS and AppStream.",
+      "solution": "dnf repolist"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade register-system"
+    }
+  ]
+}

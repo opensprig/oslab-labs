@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "key": "files-manage",
+  "title": "Manage Files with Command-line Tools",
+  "instructions": "Build a small media workspace on servera and practise creating, copying, moving, renaming and deleting files and directories. This is a guided exercise with no grade, so check your own work against the result described in the tasks.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start the lab on workstation, then ssh to servera.",
+      "solution": "oslab start files-manage\nssh servera"
+    },
+    {
+      "id": "dirs",
+      "title": "Create media with music, pictures, videos and archive",
+      "hint": "One mkdir with an option that creates parent directories.",
+      "solution": "mkdir -p media/music media/pictures media/videos media/archive"
+    },
+    {
+      "id": "files",
+      "title": "Create track01-04.mp3 and img01-03.png with touch",
+      "hint": "touch creates empty files. Brace expansion like {01..04} saves typing.",
+      "solution": "touch media/music/track{01..04}.mp3\ntouch media/pictures/img{01..03}.png"
+    },
+    {
+      "id": "copy-img",
+      "title": "Copy img01.png into media/archive",
+      "hint": "cp leaves the original in place. End the destination with a slash.",
+      "solution": "cp media/pictures/img01.png media/archive/"
+    },
+    {
+      "id": "move-track",
+      "title": "Move track04.mp3 into media/archive",
+      "hint": "mv moves, so the file disappears from the source directory.",
+      "solution": "mv media/music/track04.mp3 media/archive/"
+    },
+    {
+      "id": "copy-dir",
+      "title": "Copy media/music to media/archive/music-backup",
+      "hint": "cp refuses directories unless you add an option for recursion.",
+      "solution": "cp -r media/music media/archive/music-backup"
+    },
+    {
+      "id": "rename",
+      "title": "Rename img03.png to cover.png",
+      "hint": "mv also renames when the destination stays in the same directory.",
+      "solution": "mv media/pictures/img03.png media/pictures/cover.png"
+    },
+    {
+      "id": "delete",
+      "title": "Delete ~/obsolete-notes.txt",
+      "hint": "rm removes files. Check the whole tree afterwards with ls -R.",
+      "solution": "rm ~/obsolete-notes.txt\nls -R media"
+    }
+  ]
+}

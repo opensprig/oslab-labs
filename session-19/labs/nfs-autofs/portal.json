@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "nfs-autofs",
+  "title": "Access Network-attached Storage",
+  "instructions": "serverb exports a directory over NFS. On servera, mount the share manually to learn how it works, then configure autofs so it mounts on demand. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup exports /export/data from serverb.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start nfs-autofs\nssh servera"
+    },
+    {
+      "id": "showmount",
+      "title": "List the exports of serverb and save the output in ~/exports.txt",
+      "hint": "showmount -e.",
+      "solution": "showmount -e serverb.lab.example.com | tee ~/exports.txt"
+    },
+    {
+      "id": "manual",
+      "title": "Mount the export on /mnt/nfs-test, read readme.txt, then unmount it",
+      "hint": "mount -t nfs, then umount.",
+      "solution": "sudo mkdir /mnt/nfs-test\nsudo mount -t nfs serverb.lab.example.com:/export/data /mnt/nfs-test\ncat /mnt/nfs-test/readme.txt\nsudo umount /mnt/nfs-test"
+    },
+    {
+      "id": "master",
+      "title": "Create the master map /etc/auto.master.d/lab.autofs for /shares",
+      "hint": "mount point, then the map file path.",
+      "solution": "echo \"/shares /etc/auto.lab\" | sudo tee /etc/auto.master.d/lab.autofs"
+    },
+    {
+      "id": "map",
+      "title": "Create /etc/auto.lab with the key data for serverb:/export/data (rw,sync)",
+      "hint": "key, options, source.",
+      "solution": "echo \"data -rw,sync serverb.lab.example.com:/export/data\" | sudo tee /etc/auto.lab"
+    },
+    {
+      "id": "enable",
+      "title": "Enable and start autofs",
+      "hint": "enable --now.",
+      "solution": "sudo systemctl enable --now autofs"
+    },
+    {
+      "id": "use",
+      "title": "Read /shares/data/readme.txt and confirm the mount",
+      "hint": "Accessing the path triggers the mount.",
+      "solution": "cat /shares/data/readme.txt\nfindmnt /shares/data"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade nfs-autofs"
+    }
+  ]
+}

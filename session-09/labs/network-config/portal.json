@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "key": "network-config",
+  "title": "Manage Network Configuration",
+  "instructions": "Configure a practice network connection with nmcli on servera, add addresses and DNS settings and create a local name entry. The lab uses a separate dummy interface so your normal connection is never changed. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start network-config\nssh servera"
+    },
+    {
+      "id": "look",
+      "title": "List your devices, connections and addresses",
+      "hint": "nmcli and ip.",
+      "solution": "nmcli device status\nnmcli connection show\nip -br addr"
+    },
+    {
+      "id": "add",
+      "title": "Create the connection labnet on a dummy interface dummy1 with the address 10.99.0.1/24",
+      "hint": "nmcli connection add type dummy with ifname and con-name.",
+      "solution": "sudo nmcli connection add type dummy ifname dummy1 con-name labnet ipv4.method manual ipv4.addresses 10.99.0.1/24"
+    },
+    {
+      "id": "second",
+      "title": "Add the second address 10.99.0.2/24 to labnet",
+      "hint": "A plus sign adds a value.",
+      "solution": "sudo nmcli connection modify labnet +ipv4.addresses 10.99.0.2/24"
+    },
+    {
+      "id": "dns",
+      "title": "Set the DNS server 10.99.0.53 and search domain lab.example.com on labnet",
+      "hint": "ipv4.dns and ipv4.dns-search.",
+      "solution": "sudo nmcli connection modify labnet ipv4.dns 10.99.0.53 ipv4.dns-search lab.example.com"
+    },
+    {
+      "id": "up",
+      "title": "Bring labnet up and check the addresses",
+      "hint": "connection up, then ip addr.",
+      "solution": "sudo nmcli connection up labnet\nip -br addr show dummy1"
+    },
+    {
+      "id": "hosts",
+      "title": "Add the name app.lab.example.com (alias app) for 10.99.0.10 to /etc/hosts",
+      "hint": "Append a line with the address and the names.",
+      "solution": "echo \"10.99.0.10 app.lab.example.com app\" | sudo tee -a /etc/hosts\ngetent hosts app"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade network-config"
+    }
+  ]
+}

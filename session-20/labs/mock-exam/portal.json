@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "key": "mock-exam",
+  "title": "Comprehensive Review: Mock Exam",
+  "instructions": "A timed practice exam on servera that covers users, permissions, software, services, the firewall, SELinux, scheduling, time, name resolution and logical volumes. Take a snapshot first, give yourself two hours, then run the grader on workstation to see your score.",
+  "snapshot_first": true,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Take a snapshot, start the lab and log in to servera",
+      "details": "Setup creates the directory /exam/web with an index.html file. Work on servera.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start mock-exam\nssh servera"
+    },
+    {
+      "id": "user",
+      "title": "1. Create the user examuser with UID 4000 and the password redhat123",
+      "hint": "useradd -u, then passwd.",
+      "solution": "sudo useradd -u 4000 examuser\necho redhat123 | sudo passwd --stdin examuser"
+    },
+    {
+      "id": "group",
+      "title": "2. Create the group examteam and make examuser a member",
+      "hint": "groupadd, then usermod -aG.",
+      "solution": "sudo groupadd examteam\nsudo usermod -aG examteam examuser"
+    },
+    {
+      "id": "dir",
+      "title": "3. Create /exam/data owned by root:examteam with mode 2770",
+      "hint": "setgid bit.",
+      "solution": "sudo mkdir /exam/data\nsudo chown root:examteam /exam/data\nsudo chmod 2770 /exam/data"
+    },
+    {
+      "id": "pkgs",
+      "title": "4. Install the packages tree and rsync",
+      "hint": "dnf install.",
+      "solution": "sudo dnf install -y tree rsync"
+    },
+    {
+      "id": "httpd",
+      "title": "5. Start httpd and enable it at boot",
+      "hint": "The package is already installed.",
+      "solution": "sudo systemctl enable --now httpd"
+    },
+    {
+      "id": "fw",
+      "title": "6. Allow the http service in the firewall permanently",
+      "hint": "--permanent, then --reload.",
+      "solution": "sudo firewall-cmd --permanent --add-service=http\nsudo firewall-cmd --reload"
+    },
+    {
+      "id": "fcontext",
+      "title": "7. Label /exam/web and its content httpd_sys_content_t permanently",
+      "hint": "semanage fcontext and restorecon.",
+      "solution": "sudo semanage fcontext -a -t httpd_sys_content_t \"/exam/web(/.*)?\"\nsudo restorecon -Rv /exam/web"
+    },
+    {
+      "id": "cron",
+      "title": "8. Schedule a daily job at 04:00 for examuser that runs: date >> /tmp/exam-date.log",
+      "hint": "crontab -u examuser.",
+      "solution": "echo \"0 4 * * * date >> /tmp/exam-date.log\" | sudo crontab -u examuser -"
+    },
+    {
+      "id": "tz",
+      "title": "9. Set the time zone to Asia/Riyadh",
+      "hint": "timedatectl.",
+      "solution": "sudo timedatectl set-timezone Asia/Riyadh"
+    },
+    {
+      "id": "hosts",
+      "title": "10. Make intranet.example.com resolve to 10.20.30.40",
+      "hint": "/etc/hosts.",
+      "solution": "echo \"10.20.30.40 intranet.example.com\" | sudo tee -a /etc/hosts"
+    },
+    {
+      "id": "lv",
+      "title": "11. Create a 200 MB logical volume lvexam in the volume group vgexam on /dev/sdb, with XFS, mounted permanently on /exam/lv",
+      "hint": "pvcreate, vgcreate, lvcreate, mkfs.xfs, fstab.",
+      "solution": "sudo pvcreate /dev/sdb\nsudo vgcreate vgexam /dev/sdb\nsudo lvcreate -n lvexam -L 200M vgexam\nsudo mkfs.xfs /dev/vgexam/lvexam\nsudo mkdir /exam/lv\necho \"/dev/vgexam/lvexam /exam/lv xfs defaults 0 0\" | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload\nsudo mount -a"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Reboot servera first if you want to test persistence.",
+      "solution": "oslab grade mock-exam"
+    }
+  ]
+}

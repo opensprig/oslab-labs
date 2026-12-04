@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "key": "firewall-ports",
+  "title": "Manage Network Security",
+  "instructions": "Publish a web site on a non-standard port on servera: allow the port in SELinux and in the firewall, then test it from workstation. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup configures a site on port 8082. SELinux and the firewall do not allow it yet.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start firewall-ports\nssh servera"
+    },
+    {
+      "id": "try",
+      "title": "Try to start httpd and find out why it fails",
+      "hint": "systemctl start, then the audit log or journal.",
+      "solution": "sudo systemctl start httpd\nsudo ausearch -m avc -ts recent | tail -3"
+    },
+    {
+      "id": "selinux",
+      "title": "Allow httpd to use TCP port 8082 in SELinux",
+      "hint": "http_port_t.",
+      "solution": "sudo semanage port -a -t http_port_t -p tcp 8082"
+    },
+    {
+      "id": "start-httpd",
+      "title": "Start httpd and enable it at boot",
+      "hint": "enable --now.",
+      "solution": "sudo systemctl enable --now httpd"
+    },
+    {
+      "id": "firewall",
+      "title": "Open TCP port 8082 in the firewall permanently and reload",
+      "hint": "--permanent --add-port, then --reload.",
+      "solution": "sudo firewall-cmd --permanent --add-port=8082/tcp\nsudo firewall-cmd --reload\nsudo firewall-cmd --list-ports"
+    },
+    {
+      "id": "test",
+      "title": "From workstation, test the site",
+      "hint": "Use curl with servera's address.",
+      "solution": "curl http://servera.lab.example.com:8082"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade firewall-ports"
+    }
+  ]
+}

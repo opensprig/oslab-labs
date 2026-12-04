@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "key": "scheduling-tasks",
+  "title": "Schedule a Recurring System Task with Cron",
+  "instructions": "Schedule tasks on servera with cron, at and a systemd timer, and create a temporary directory rule. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup installs cron and at, and creates /usr/local/bin/labbackup.sh and the service labtimer.service.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start scheduling-tasks\nssh servera"
+    },
+    {
+      "id": "usercron",
+      "title": "As student, schedule a job every 5 minutes that runs: logger labcron",
+      "hint": "crontab -e, then */5 in the minute field.",
+      "solution": "(crontab -l 2>/dev/null; echo \"*/5 * * * * logger labcron\") | crontab -\ncrontab -l"
+    },
+    {
+      "id": "syscron",
+      "title": "Create /etc/cron.d/labbackup: run labbackup.sh as root at 02:30 on weekdays",
+      "details": "A file in /etc/cron.d needs the user name field.",
+      "hint": "minute hour day month weekday user command.",
+      "solution": "echo \"30 2 * * 1-5 root /usr/local/bin/labbackup.sh\" | sudo tee /etc/cron.d/labbackup"
+    },
+    {
+      "id": "at",
+      "title": "Queue an at job in two hours that creates /tmp/at-ran",
+      "hint": "at now + 2 hours, then the command.",
+      "solution": "echo \"touch /tmp/at-ran\" | at now + 2 hours\natq"
+    },
+    {
+      "id": "timer",
+      "title": "Create labtimer.timer to run daily at 03:00 and enable it",
+      "hint": "OnCalendar and WantedBy=timers.target. Enable the timer, not the service.",
+      "solution": "sudo tee /etc/systemd/system/labtimer.timer <<'EOF'\n[Unit]\nDescription=Lab daily timer\n[Timer]\nOnCalendar=*-*-* 03:00:00\nPersistent=true\n[Install]\nWantedBy=timers.target\nEOF\nsudo systemctl daemon-reload\nsudo systemctl enable --now labtimer.timer\nsystemctl list-timers | grep lab"
+    },
+    {
+      "id": "tmpfiles",
+      "title": "Create /run/lab-tmp (mode 0750, root:root, cleaned after 1 day) with tmpfiles.d",
+      "hint": "A d rule in /etc/tmpfiles.d/lab.conf, then --create.",
+      "solution": "echo \"d /run/lab-tmp 0750 root root 1d\" | sudo tee /etc/tmpfiles.d/lab.conf\nsudo systemd-tmpfiles --create\nls -ld /run/lab-tmp"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade scheduling-tasks"
+    }
+  ]
+}

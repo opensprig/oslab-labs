@@ -30,6 +30,17 @@ buttons on a lab page run `oslab start`, `oslab grade` and `oslab finish` there 
 window. oslab only asks the portal for work: the portal can name a lab and one of those three actions, and oslab runs its
 own scripts from your copy of the labs. Nothing connects into your laptop. Ctrl+C disconnects.
 
+## For instructors: lab pages in the learning portal
+Each lab folder has a `portal.json`: the text of its lab page in the learning portal (title, introduction, snapshot
+reminder, and steps with hints and solutions). Step ids are the names `grade.sh` gives in its `task ID` lines, so each
+check ticks its own step on the page. After changing a page:
+```
+python3 tests/check-portal.py     # portal rules, every task ID exists, SNAPSHOT matches
+python3 tools/portal-index.py     # only after adding, renaming or moving a lab
+```
+Push, then open the lab in the portal's Studio and choose **Sync from the lab kit**. It shows what changed and fills the
+form; nothing changes for students until you choose Save.
+
 ## For instructors: verify the labs
 Before students rely on a lab's checks, run it end to end on a practice set of VMs (take snapshots first):
 ```

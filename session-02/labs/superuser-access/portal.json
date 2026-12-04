@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "key": "superuser-access",
+  "title": "Gain Superuser Access",
+  "instructions": "Learn how su and sudo differ on servera, give one user full administrative rights through the wheel group, and allow another user to run a single command. Start the lab on workstation, complete the tasks, then run the grader on workstation to check the result.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start the lab on workstation, then ssh to servera.",
+      "solution": "oslab start superuser-access\nssh servera"
+    },
+    {
+      "id": "id-sudo",
+      "title": "Check your groups and sudo rights",
+      "hint": "id shows your groups. sudo has an option that lists what you may run.",
+      "solution": "id\nsudo -l"
+    },
+    {
+      "id": "su-root",
+      "title": "Switch to root with su - and exit",
+      "hint": "The dash after su gives a login shell with root environment.",
+      "solution": "su -\nwhoami\nexit"
+    },
+    {
+      "id": "sudo-u",
+      "title": "Compare sudo whoami with sudo -u devuser whoami",
+      "hint": "The -u option picks the user the command runs as.",
+      "solution": "sudo whoami\nsudo -u devuser whoami"
+    },
+    {
+      "id": "devuser-fail",
+      "title": "Show that devuser cannot use sudo yet",
+      "hint": "Log in as devuser with su -, then try any sudo command.",
+      "solution": "su - devuser\nsudo whoami\nexit"
+    },
+    {
+      "id": "wheel",
+      "title": "Add devuser to the wheel group without removing other groups",
+      "hint": "Append to supplementary groups with -aG. Without -a you replace them.",
+      "solution": "sudo usermod -aG wheel devuser\nid devuser"
+    },
+    {
+      "id": "devuser-ok",
+      "title": "Check that devuser now has sudo",
+      "hint": "Repeat the earlier test as devuser. It should now work.",
+      "solution": "su - devuser\nsudo whoami\nexit"
+    },
+    {
+      "id": "opsuser-file",
+      "title": "Create /etc/sudoers.d/opsuser with visudo",
+      "hint": "Use visudo -f so the syntax is checked. Rule format: user host=(runas) command.",
+      "solution": "sudo visudo -f /etc/sudoers.d/opsuser\n\nopsuser ALL=(root) /usr/bin/systemctl status sshd"
+    },
+    {
+      "id": "opsuser-test",
+      "title": "Test opsuser: status works, restart is refused",
+      "hint": "Try the allowed command, then a different one. The second must be refused.",
+      "solution": "su - opsuser\nsudo systemctl status sshd\nsudo systemctl restart sshd   (refused)\nexit"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade superuser-access"
+    }
+  ]
+}

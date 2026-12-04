@@ -50,7 +50,7 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.3.0 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.4.0 ]'
 touch "$WORK/closed"
 out="$(oslab grade files-review 2>&1)"
 check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'
@@ -126,6 +126,9 @@ check "config shows the lab size" 'single oslab config | grep -q "LAB_MODE.*sing
 # (in a subshell: common.sh has its own check, pass and fail)
 lp() { bash -c '. "$1/lib/common.sh"; lab_part "$2" "$3"' _ "$ROOT" "$1" "$2"; }
 check "partition names for sd and NVMe disks" '[ "$(lp /dev/sdb 1)" = /dev/sdb1 ] && [ "$(lp /dev/nvme0n2 2)" = /dev/nvme0n2p2 ] && [ "$(lp /dev/vdb 1)" = /dev/vdb1 ]'
+
+echo "=== lab pages for the portal (portal.json)"
+check "every lab page follows the portal's rules and names the grade steps" 'python3 "$ROOT/tests/check-portal.py" >/dev/null'
 
 echo "=== logout"
 check "logout unlinks" 'oslab logout | grep -q "no longer linked" && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'

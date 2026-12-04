@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "key": "selinux-contexts",
+  "title": "Control SELinux File Contexts",
+  "instructions": "Check the SELinux mode, record file labels and give a new directory the correct default label on servera. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup creates /web/index.html with the default label.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start selinux-contexts\nssh servera"
+    },
+    {
+      "id": "mode",
+      "title": "Show the current SELinux mode and the mode set in the config file",
+      "hint": "getenforce and /etc/selinux/config.",
+      "solution": "getenforce\ngrep ^SELINUX= /etc/selinux/config"
+    },
+    {
+      "id": "before",
+      "title": "Look at the label of /web/index.html",
+      "hint": "ls -Z.",
+      "solution": "ls -Zd /web /web/index.html"
+    },
+    {
+      "id": "rule",
+      "title": "Add a default rule so /web and everything below it is labeled httpd_sys_content_t",
+      "hint": "semanage fcontext -a -t. The path needs a regex like (/.*)?.",
+      "solution": "sudo semanage fcontext -a -t httpd_sys_content_t \"/web(/.*)?\""
+    },
+    {
+      "id": "apply",
+      "title": "Apply the rule to the existing files",
+      "hint": "restorecon -Rv.",
+      "solution": "sudo restorecon -Rv /web"
+    },
+    {
+      "id": "after",
+      "title": "Save the new label of /web/index.html in ~/context.txt",
+      "hint": "ls -Z, then redirect.",
+      "solution": "ls -Z /web/index.html > ~/context.txt\ncat ~/context.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade selinux-contexts"
+    }
+  ]
+}

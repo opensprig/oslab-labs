@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "key": "rpm-dnf",
+  "title": "Install and Update Software with RPM",
+  "instructions": "Query RPM packages, install software with DNF and enable a local repository on servera. Start the lab on workstation, complete the tasks, then run the grader on workstation to check the result. The machine must be registered and have working repositories.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start rpm-dnf\nssh servera"
+    },
+    {
+      "id": "owner",
+      "title": "Find which package owns /etc/ssh/sshd_config and save the name in ~/owner.txt",
+      "hint": "rpm -qf.",
+      "solution": "rpm -qf /etc/ssh/sshd_config > ~/owner.txt\ncat ~/owner.txt"
+    },
+    {
+      "id": "repo",
+      "title": "Create the repository file /etc/yum.repos.d/lab-local.repo",
+      "details": "Repository id lab-local, baseurl file:///var/lab-repo, enabled, gpgcheck off.",
+      "hint": "Four lines under the id in square brackets.",
+      "solution": "sudo tee /etc/yum.repos.d/lab-local.repo <<'EOF'\n[lab-local]\nname=Lab local repository\nbaseurl=file:///var/lab-repo\nenabled=1\ngpgcheck=0\nEOF"
+    },
+    {
+      "id": "repolist",
+      "title": "Confirm that lab-local is listed",
+      "hint": "dnf repolist.",
+      "solution": "dnf clean all\ndnf repolist"
+    },
+    {
+      "id": "tree",
+      "title": "Install tree from the lab-local repository only",
+      "details": "Disable all other repositories for this command.",
+      "hint": "--disablerepo and --enablerepo.",
+      "solution": "sudo dnf install -y --disablerepo='*' --enablerepo=lab-local tree"
+    },
+    {
+      "id": "lsof",
+      "title": "Install lsof from the normal repositories",
+      "hint": "A plain dnf install.",
+      "solution": "sudo dnf install -y lsof"
+    },
+    {
+      "id": "history",
+      "title": "Look at the transaction history",
+      "hint": "dnf history.",
+      "solution": "dnf history"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade rpm-dnf"
+    }
+  ]
+}

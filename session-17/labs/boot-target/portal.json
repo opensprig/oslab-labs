@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "key": "boot-target",
+  "title": "Control and Troubleshoot the Boot Process",
+  "instructions": "Change the default boot target, add a kernel argument that survives reboots and collect boot timing and error information on servera. The lab does not need a reboot. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": true,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Setup changes the default target to graphical.target.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start boot-target\nssh servera"
+    },
+    {
+      "id": "target",
+      "title": "Make multi-user.target the default target",
+      "hint": "systemctl set-default.",
+      "solution": "systemctl get-default\nsudo systemctl set-default multi-user.target"
+    },
+    {
+      "id": "arg",
+      "title": "Add the kernel argument lab=boot to every installed kernel",
+      "hint": "grubby with --update-kernel=ALL and --args.",
+      "solution": "sudo grubby --update-kernel=ALL --args=\"lab=boot\"\nsudo grubby --info=DEFAULT"
+    },
+    {
+      "id": "blame",
+      "title": "Save the ten slowest boot units in ~/blame.txt",
+      "hint": "systemd-analyze blame and head.",
+      "solution": "systemd-analyze blame | head -10 > ~/blame.txt"
+    },
+    {
+      "id": "errors",
+      "title": "Save the error messages of this boot in ~/boot-errors.txt",
+      "hint": "journalctl -b -p err.",
+      "solution": "sudo journalctl -b -p err > ~/boot-errors.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade boot-target"
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "format": 1,
+  "labs": [
+    {
+      "key": "files-links",
+      "session": "session-01",
+      "path": "session-01/labs/files-links/portal.json"
+    },
+    {
+      "key": "files-manage",
+      "session": "session-01",
+      "path": "session-01/labs/files-manage/portal.json"
+    },
+    {
+      "key": "files-review",
+      "session": "session-01",
+      "path": "session-01/labs/files-review/portal.json"
+    },
+    {
+      "key": "register-system",
+      "session": "session-01",
+      "path": "session-01/labs/register-system/portal.json"
+    },
+    {
+      "key": "superuser-access",
+      "session": "session-02",
+      "path": "session-02/labs/superuser-access/portal.json"
+    },
+    {
+      "key": "user-accounts",
+      "session": "session-02",
+      "path": "session-02/labs/user-accounts/portal.json"
+    },
+    {
+      "key": "vim-edit",
+      "session": "session-02",
+      "path": "session-02/labs/vim-edit/portal.json"
+    },
+    {
+      "key": "users-groups-passwords",
+      "session": "session-03",
+      "path": "session-03/labs/users-groups-passwords/portal.json"
+    },
+    {
+      "key": "file-permissions",
+      "session": "session-04",
+      "path": "session-04/labs/file-permissions/portal.json"
+    },
+    {
+      "key": "rpm-dnf",
+      "session": "session-05",
+      "path": "session-05/labs/rpm-dnf/portal.json"
+    },
+    {
+      "key": "media-and-flatpak",
+      "session": "session-06",
+      "path": "session-06/labs/media-and-flatpak/portal.json"
+    },
+    {
+      "key": "process-control",
+      "session": "session-07",
+      "path": "session-07/labs/process-control/portal.json"
+    },
+    {
+      "key": "systemd-services",
+      "session": "session-08",
+      "path": "session-08/labs/systemd-services/portal.json"
+    },
+    {
+      "key": "network-config",
+      "session": "session-09",
+      "path": "session-09/labs/network-config/portal.json"
+    },
+    {
+      "key": "scheduling-tasks",
+      "session": "session-10",
+      "path": "session-10/labs/scheduling-tasks/portal.json"
+    },
+    {
+      "key": "rsyslog-journal",
+      "session": "session-11",
+      "path": "session-11/labs/rsyslog-journal/portal.json"
+    },
+    {
+      "key": "journal-and-time",
+      "session": "session-12",
+      "path": "session-12/labs/journal-and-time/portal.json"
+    },
+    {
+      "key": "selinux-contexts",
+      "session": "session-13",
+      "path": "session-13/labs/selinux-contexts/portal.json"
+    },
+    {
+      "key": "selinux-troubleshooting",
+      "session": "session-14",
+      "path": "session-14/labs/selinux-troubleshooting/portal.json"
+    },
+    {
+      "key": "basic-storage",
+      "session": "session-15",
+      "path": "session-15/labs/basic-storage/portal.json"
+    },
+    {
+      "key": "lvm-storage",
+      "session": "session-16",
+      "path": "session-16/labs/lvm-storage/portal.json"
+    },
+    {
+      "key": "boot-target",
+      "session": "session-17",
+      "path": "session-17/labs/boot-target/portal.json"
+    },
+    {
+      "key": "firewall-ports",
+      "session": "session-18",
+      "path": "session-18/labs/firewall-ports/portal.json"
+    },
+    {
+      "key": "nfs-autofs",
+      "session": "session-19",
+      "path": "session-19/labs/nfs-autofs/portal.json"
+    },
+    {
+      "key": "mock-exam",
+      "session": "session-20",
+      "path": "session-20/labs/mock-exam/portal.json"
+    }
+  ]
+}

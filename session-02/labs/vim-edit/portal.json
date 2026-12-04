@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "key": "vim-edit",
+  "title": "Edit Text Files from the Command Line",
+  "instructions": "Edit a small configuration file on servera with Vim: change values, replace text, delete and add lines, then create a new file. Start the lab on workstation, complete the tasks, then run the grader on workstation to confirm your work.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start the lab on workstation, then ssh to servera.",
+      "solution": "oslab start vim-edit\nssh servera"
+    },
+    {
+      "id": "port",
+      "title": "Change port=8080 to port=9090",
+      "hint": "Vim starts in normal mode. Search with / then change the word with cw, or use :s.",
+      "solution": "/8080  Enter  cw  9090  Esc\n(or  :%s/port=8080/port=9090/ )"
+    },
+    {
+      "id": "mode",
+      "title": "Change mode=testing to mode=production with a substitute command",
+      "hint": "Use the substitute command on the current line: :s/old/new/.",
+      "solution": ":s/testing/production/"
+    },
+    {
+      "id": "demo",
+      "title": "Replace every demo with shop in one command",
+      "hint": "Add % before s to run the substitute on every line, and g for every match.",
+      "solution": ":%s/demo/shop/g"
+    },
+    {
+      "id": "debug",
+      "title": "Delete the line debug=true",
+      "hint": "Move to the line, then delete the whole line with two letters.",
+      "solution": "/debug  Enter  dd"
+    },
+    {
+      "id": "owner",
+      "title": "Change owner=nobody to owner=student",
+      "hint": "Search for the line, then use :s to substitute the value.",
+      "solution": "/owner  Enter\n:s/nobody/student/"
+    },
+    {
+      "id": "review",
+      "title": "Add a last line: # reviewed by student",
+      "hint": "G jumps to the last line. o opens a new line below and enters insert mode.",
+      "solution": "G  o  # reviewed by student  Esc"
+    },
+    {
+      "id": "save",
+      "title": "Save and quit",
+      "hint": "Write and quit from command mode.",
+      "solution": ":wq"
+    },
+    {
+      "id": "todo",
+      "title": "Create ~/vimlab/todo.txt with buy milk, call mom, learn vim",
+      "hint": "Press i to insert, type the lines, Esc, then save.",
+      "solution": "vim ~/vimlab/todo.txt\ni  (type the 3 lines)  Esc  :wq"
+    },
+    {
+      "id": "copyline",
+      "title": "Copy the line learn vim so it appears twice",
+      "hint": "yy copies a line, p pastes it below.",
+      "solution": "Move to the line learn vim\nyy  p  :wq"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade vim-edit"
+    }
+  ]
+}

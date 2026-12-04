@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "key": "journal-and-time",
+  "title": "Analyze and Store Logs",
+  "instructions": "Make the system journal persistent, set the time zone and configure time synchronisation with chrony on servera. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start journal-and-time\nssh servera"
+    },
+    {
+      "id": "persistent",
+      "title": "Make the journal persistent",
+      "hint": "Create /var/log/journal and restart journald.",
+      "solution": "sudo mkdir -p /var/log/journal\nsudo systemctl restart systemd-journald\njournalctl --disk-usage"
+    },
+    {
+      "id": "limit",
+      "title": "Limit the journal to 200 MB with SystemMaxUse",
+      "details": "Use a drop-in file /etc/systemd/journald.conf.d/lab.conf.",
+      "hint": "A [Journal] section with SystemMaxUse=200M.",
+      "solution": "sudo mkdir -p /etc/systemd/journald.conf.d\nprintf \"[Journal]\\nSystemMaxUse=200M\\n\" | sudo tee /etc/systemd/journald.conf.d/lab.conf\nsudo systemctl restart systemd-journald"
+    },
+    {
+      "id": "zone",
+      "title": "Set the time zone to Asia/Riyadh",
+      "hint": "timedatectl set-timezone.",
+      "solution": "sudo timedatectl set-timezone Asia/Riyadh\ntimedatectl"
+    },
+    {
+      "id": "server",
+      "title": "Add the NTP server 172.25.250.9 with iburst to /etc/chrony.conf",
+      "hint": "A line starting with server.",
+      "solution": "echo \"server 172.25.250.9 iburst\" | sudo tee -a /etc/chrony.conf"
+    },
+    {
+      "id": "ntp",
+      "title": "Turn on NTP, restart chronyd and enable it at boot",
+      "hint": "set-ntp true and enable --now chronyd.",
+      "solution": "sudo timedatectl set-ntp true\nsudo systemctl enable --now chronyd\nsudo systemctl restart chronyd\nchronyc sources"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade journal-and-time"
+    }
+  ]
+}

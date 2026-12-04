@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "key": "files-review",
+  "title": "Manage Files from the Command Line",
+  "instructions": "Sort a messy inbox on serverb into organised directories using wildcards and brace expansion instead of handling files one by one. Start the lab on workstation, complete the tasks, then run the grader on workstation until every check passes.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to serverb",
+      "hint": "Start the lab on workstation, then ssh to serverb.",
+      "solution": "oslab start files-review\nssh serverb"
+    },
+    {
+      "id": "dirs",
+      "title": "Create ~/sorted with invoices, receipts, notes, photos and reports",
+      "hint": "Brace expansion can create all five directories with one mkdir -p.",
+      "solution": "mkdir -p ~/sorted/{invoices,receipts,notes,photos,reports}"
+    },
+    {
+      "id": "invoices",
+      "title": "Move the 2025 invoices to ~/sorted/invoices",
+      "hint": "Match only 2025 files with a wildcard. The 2024 invoice must stay.",
+      "solution": "mv ~/inbox/invoice-2025-*.pdf ~/sorted/invoices/"
+    },
+    {
+      "id": "receipts",
+      "title": "Move all receipts to ~/sorted/receipts",
+      "hint": "A wildcard after receipt- matches both receipts.",
+      "solution": "mv ~/inbox/receipt-*.pdf ~/sorted/receipts/"
+    },
+    {
+      "id": "notes",
+      "title": "Copy (do not move) the notes to ~/sorted/notes",
+      "hint": "Copy, not move. The ? wildcard matches exactly one character.",
+      "solution": "cp ~/inbox/notes-?.txt ~/sorted/notes/"
+    },
+    {
+      "id": "photos",
+      "title": "Move photo1.jpg and photo2.jpg to ~/sorted/photos",
+      "hint": "photo10.jpg has two digits. Which wildcard matches only one?",
+      "solution": "mv ~/inbox/photo?.jpg ~/sorted/photos/"
+    },
+    {
+      "id": "reports",
+      "title": "Create q1.txt to q4.txt in ~/sorted/reports with one touch",
+      "hint": "One touch with brace expansion {1..4}.",
+      "solution": "touch ~/sorted/reports/q{1..4}.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade files-review"
+    }
+  ]
+}

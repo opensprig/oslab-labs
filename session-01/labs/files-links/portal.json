@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "key": "files-links",
+  "title": "Create Links Between Files",
+  "instructions": "Create a hard link and a symbolic link to the same file on servera, then see how each behaves when the original is changed, deleted or replaced. This is a guided exercise with no grade, so use the tasks to confirm what you observe.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start the lab on workstation, then ssh to servera.",
+      "solution": "oslab start files-links\nssh servera"
+    },
+    {
+      "id": "backup-dir",
+      "title": "Create the directory ~/backup",
+      "hint": "A plain mkdir is enough.",
+      "solution": "mkdir ~/backup"
+    },
+    {
+      "id": "hard",
+      "title": "Create the hard link ~/backup/report.hard",
+      "hint": "ln without options makes a hard link. Give the source first, then the new name.",
+      "solution": "ln ~/docs/report.txt ~/backup/report.hard"
+    },
+    {
+      "id": "sym",
+      "title": "Create the symbolic link ~/backup/report.sym",
+      "hint": "ln needs the option for symbolic links. Use the absolute path of the target.",
+      "solution": "ln -s /home/student/docs/report.txt ~/backup/report.sym"
+    },
+    {
+      "id": "append",
+      "title": "Append Reviewed through the hard link and read all names",
+      "hint": "Append with >>. Think about which names point to the same data.",
+      "solution": "echo Reviewed >> ~/backup/report.hard\ncat ~/docs/report.txt ~/backup/report.sym"
+    },
+    {
+      "id": "inodes",
+      "title": "Compare inode numbers and link counts",
+      "hint": "ls has an option that prints inode numbers. Compare the link count column too.",
+      "solution": "ls -li ~/docs/report.txt ~/backup/"
+    },
+    {
+      "id": "delete",
+      "title": "Delete the original and read both links",
+      "hint": "After rm, only one kind of link still reaches the data.",
+      "solution": "rm ~/docs/report.txt\ncat ~/backup/report.hard\ncat ~/backup/report.sym"
+    },
+    {
+      "id": "recreate",
+      "title": "Create a new original and read both links again",
+      "hint": "A symbolic link follows a path; a hard link follows an inode.",
+      "solution": "echo \"Quarterly report v2\" > ~/docs/report.txt\ncat ~/backup/report.sym\ncat ~/backup/report.hard"
+    }
+  ]
+}

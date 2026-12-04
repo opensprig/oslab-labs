@@ -1,0 +1,79 @@
+{
+  "format": 1,
+  "key": "users-groups-passwords",
+  "title": "Manage Local Users and Groups",
+  "instructions": "Create groups and users, control group membership, set passwords and apply password aging rules on servera. Start the lab on workstation, complete the tasks, then run the grader on workstation to check the result.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "On workstation run `oslab start users-groups-passwords`, then `ssh servera`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start users-groups-passwords\nssh servera"
+    },
+    {
+      "id": "groups",
+      "title": "Create the groups developers (GID 30000) and ops",
+      "hint": "groupadd has an option to choose the GID.",
+      "solution": "sudo groupadd -g 30000 developers\nsudo groupadd ops"
+    },
+    {
+      "id": "alice",
+      "title": "Create alice with primary group developers",
+      "hint": "useradd -g sets the primary group.",
+      "solution": "sudo useradd -g developers alice"
+    },
+    {
+      "id": "bob",
+      "title": "Create bob with supplementary group developers",
+      "hint": "useradd -G sets supplementary groups.",
+      "solution": "sudo useradd -G developers bob"
+    },
+    {
+      "id": "dave",
+      "title": "Create dave and add him to ops",
+      "details": "Create the user first, then add the group without removing others.",
+      "hint": "usermod needs -a together with -G.",
+      "solution": "sudo useradd dave\nsudo usermod -aG ops dave"
+    },
+    {
+      "id": "passwords",
+      "title": "Set the password of alice and bob to redhat123",
+      "hint": "passwd username, as root.",
+      "solution": "echo redhat123 | sudo passwd --stdin alice\necho redhat123 | sudo passwd --stdin bob"
+    },
+    {
+      "id": "max",
+      "title": "Alice: maximum password age 90 days, warning 7 days",
+      "hint": "chage -M and -W.",
+      "solution": "sudo chage -M 90 -W 7 alice\nsudo chage -l alice"
+    },
+    {
+      "id": "force",
+      "title": "Force bob to change his password at next login",
+      "hint": "chage -d 0.",
+      "solution": "sudo chage -d 0 bob"
+    },
+    {
+      "id": "expire",
+      "title": "Make dave's account expire on 2030-01-01",
+      "hint": "chage -E takes a date.",
+      "solution": "sudo chage -E 2030-01-01 dave"
+    },
+    {
+      "id": "delete",
+      "title": "Delete the group temp-team",
+      "hint": "groupdel.",
+      "solution": "sudo groupdel temp-team"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "`oslab grade users-groups-passwords` must pass every check.",
+      "hint": "Run it on workstation.",
+      "solution": "oslab grade users-groups-passwords"
+    }
+  ]
+}

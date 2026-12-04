@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "key": "user-accounts",
+  "title": "Manage Local User Accounts",
+  "instructions": "Create, change, lock and delete local user accounts on servera, and learn to read the account details stored on the system. Start the lab on workstation, complete the tasks, then run the grader on workstation to confirm every check passes.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "hint": "Start the lab on workstation, then ssh to servera.",
+      "solution": "oslab start user-accounts\nssh servera"
+    },
+    {
+      "id": "maria",
+      "title": "Create maria: UID 3001, comment Maria Lopez, shell /bin/bash",
+      "hint": "useradd options: -u UID, -c comment, -s shell.",
+      "solution": "sudo useradd -u 3001 -c \"Maria Lopez\" -s /bin/bash maria\nid maria\ngrep maria /etc/passwd"
+    },
+    {
+      "id": "svc",
+      "title": "Create the system account svc-backup with /sbin/nologin",
+      "hint": "-r creates a system account. The shell /sbin/nologin blocks login.",
+      "solution": "sudo useradd -r -s /sbin/nologin svc-backup\nid svc-backup"
+    },
+    {
+      "id": "tom-change",
+      "title": "Change tom: comment Tom Baker, shell /bin/sh",
+      "hint": "usermod takes the same -c and -s options as useradd.",
+      "solution": "sudo usermod -c \"Tom Baker\" -s /bin/sh tom"
+    },
+    {
+      "id": "tom-lock",
+      "title": "Lock the account of tom",
+      "hint": "usermod has a lock option. passwd -S shows the state.",
+      "solution": "sudo usermod -L tom\nsudo passwd -S tom"
+    },
+    {
+      "id": "temp1",
+      "title": "Delete temp1 together with its home directory",
+      "hint": "userdel needs one option to remove the home directory as well.",
+      "solution": "sudo userdel -r temp1"
+    },
+    {
+      "id": "fields",
+      "title": "Name the seven fields of the maria line in /etc/passwd",
+      "hint": "Seven fields separated by colons. Read them left to right.",
+      "solution": "grep -E '^(maria|svc-backup|tom):' /etc/passwd\nname:x:UID:GID:comment:home:shell"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade user-accounts"
+    }
+  ]
+}
