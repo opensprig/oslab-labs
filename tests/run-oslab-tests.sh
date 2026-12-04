@@ -45,6 +45,7 @@ if oslab grade files-review >/dev/null 2>&1; then echo "  FAIL grade passed befo
 check "a failing grade was sent" '[ "$(runs)" = 1 ] && [ "$(last "r[\"kind\"],r[\"rc\"]")" = "grade 1" ]'
 check "it lists every check" '[ "$(last "len(r[\"checks\"])")" = 12 ]'
 check "it names the lab" '[ "$(last "r[\"lab\"]")" = files-review ]'
+check "each check names its step" '[ "$(last "r[\"checks\"][0][\"k\"]+\" \"+r[\"checks\"][5][\"k\"]")" = "dirs invoices" ]'
 bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'

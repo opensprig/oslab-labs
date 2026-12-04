@@ -43,6 +43,7 @@ MAX_CHECKS = 200
 MAX_STEPS = 12
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
+STEPS_RE = re.compile(r"^[a-z0-9_-]{1,40}( [a-z0-9_-]{1,40}){0,3}$")  # `task` ids of a check: the page steps it proves
 # What the lab page may ask for, the oslab command it runs, and how long that may take (seconds).
 ACTIONS = {"start": ("start", 1800), "check": ("grade", 900), "finish": ("finish", 1800)}
 
@@ -488,12 +489,14 @@ def read_results(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as handle:
             for line in handle:
-                line = line.rstrip("\n")
-                if "\t" not in line:
+                parts = line.rstrip("\n").split("\t")
+                if len(parts) < 2 or parts[0] not in ("PASS", "FAIL", "ERROR"):
                     continue
-                result, text = line.split("\t", 1)
-                if result in ("PASS", "FAIL", "ERROR"):
-                    checks.append({"r": result, "t": text.strip()[:300]})
+                check = {"r": parts[0], "t": parts[1].strip()[:300]}
+                steps = " ".join(parts[2].split()) if len(parts) > 2 else ""
+                if steps and STEPS_RE.match(steps):
+                    check["k"] = steps
+                checks.append(check)
     except OSError:
         pass
     return checks

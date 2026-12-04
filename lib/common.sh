@@ -9,9 +9,14 @@ PASS=0
 FAIL=0
 
 info() { printf '%s\n' "$*"; }
-# _record RESULT TEXT : keep a check result for oslab, which sends it to the learning portal when linked.
+# task ID... : the step(s) of the lab's page that the checks after this line belong to (portal step ids). The page
+# shows each check under its step and ticks a step once all of its checks pass. `task` alone: no step.
+OSLAB_TASK=""
+task() { OSLAB_TASK="$*"; }
+
+# _record RESULT TEXT : keep a check result (and its step) for oslab, which sends it to the learning portal when linked.
 _record() {
-  if [ -n "${OSLAB_RESULTS:-}" ]; then printf '%s\t%s\n' "$1" "$2" >> "$OSLAB_RESULTS" 2>/dev/null || true; fi
+  if [ -n "${OSLAB_RESULTS:-}" ]; then printf '%s\t%s\t%s\n' "$1" "$2" "$OSLAB_TASK" >> "$OSLAB_RESULTS" 2>/dev/null || true; fi
 }
 die()  { printf 'ERROR: %s\n' "$*" >&2; _record ERROR "$*"; exit 2; }
 
