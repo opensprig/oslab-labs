@@ -14,11 +14,13 @@ oslab info   files-manage  # what the lab is about
 oslab start  files-manage  # prepare the VMs
 oslab grade  files-review  # check your work (graded labs only)
 oslab finish files-manage  # clean up
-oslab login                # once: link workstation to your account, so grades show on your lab pages
+oslab login you@example.com  # once: link workstation to your account (the email you sign in with)
 ```
 
 After `oslab login`, each `oslab grade` also sends its PASS and FAIL lines to the lab's page in the OpenSprig learning
-portal (https://learning.opensprig.com). The portal never sends commands or code to your VMs.
+portal (https://learning.opensprig.com). Only the account with that email can approve the link, and each link works
+once. Results are kept only while the lab is open for you in the portal (for a class, from its session time), the same
+as the lab page. The portal never sends commands or code to your VMs.
 
 ## For instructors: verify the labs
 Before students rely on a lab's checks, run it end to end on a practice set of VMs (take snapshots first):
@@ -29,7 +31,7 @@ oslab verify --all                      # everything; add --quick to skip the se
 ```
 For each lab it runs the setup, checks that grading **fails** before the solution, runs the commands from
 `solution.sh` on the lab's VM, checks that grading **passes**, cleans up, and then starts and cleans up once more.
-Logs of every step are kept in `~/oslab-verify/<date>/`. When workstation is linked (`oslab login`), each result is
+Logs of every step are kept in `~/oslab-verify/<date>/`. When workstation is linked (`oslab login EMAIL`), each result is
 also sent to the portal, where Studio shows which labs passed on which RHEL version. Labs that need a person (the
 Red Hat registration lab) are reported as MANUAL.
 

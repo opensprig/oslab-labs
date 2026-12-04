@@ -6,7 +6,8 @@
 #   oslab start  LAB           prepare the VMs for a lab
 #   oslab grade  LAB           check your work (graded labs and exercises)
 #   oslab finish LAB           clean up after a lab
-#   oslab login                link this workstation to your OpenSprig account, so grades show on your lab pages
+#   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
+#                              so grades show on your lab pages
 #   oslab status               show the account this workstation is linked to
 #   oslab logout               unlink this workstation
 #   oslab verify LAB... | --session NN | --all [--quick] [--yes]
@@ -15,7 +16,7 @@
 #   oslab version              show the oslab version
 set -euo pipefail
 
-OSLAB_VERSION="1.1.0"
+OSLAB_VERSION="1.2.0"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
@@ -96,7 +97,8 @@ login_tip() {
   dir="$(config_dir)"; mark="$dir/tip-shown"
   if [ -f "$mark" ] && [ -n "$(find "$mark" -mmin -1440 2>/dev/null)" ]; then return 0; fi
   mkdir -p "$dir" 2>/dev/null && touch "$mark" 2>/dev/null
-  echo "Tip: run 'oslab login' once, and your results will show on your lab pages in the learning portal."
+  echo "Tip: run 'oslab login EMAIL' once (the email you sign in to OpenSprig with), and your results will show on"
+  echo "your lab pages in the learning portal."
 }
 
 # send_results KIND LAB RC RESULTS STARTED [STEPS] : send results to the portal when this workstation is linked.
@@ -140,7 +142,11 @@ case "$action" in
       printf '%-24s %-8s %-9s %s\n' "$(basename "$dir")" "${session#session-}" "$TYPE" "$TITLE"
     done
     ;;
-  login|status|logout)
+  login)
+    [ $# -le 2 ] || usage 1
+    portal login ${2:+"$2"}
+    ;;
+  status|logout)
     [ $# -eq 1 ] || usage 1
     portal "$action"
     ;;

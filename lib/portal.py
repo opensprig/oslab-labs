@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """oslab's link to the OpenSprig learning portal. Run it through oslab, not directly.
 
-  portal.py login     link this workstation to an OpenSprig account (you approve a code in the portal)
+  portal.py login [EMAIL]
+                   link this workstation to the OpenSprig account with this email (that account approves
+                   a code in the portal; no other account can)
   portal.py status    show the account this workstation is linked to
   portal.py logout    unlink this workstation (the link is also removed in the portal)
   portal.py report --kind grade|verify --lab LAB --rc N --results FILE --started EPOCH
@@ -15,6 +17,7 @@ import argparse
 import json
 import os
 import platform
+import re
 import socket
 import sys
 import time
@@ -28,6 +31,7 @@ CONFIG_DIR = os.environ.get("OSLAB_CONFIG_DIR") or os.path.join(os.path.expandus
 TOKEN_FILE = os.path.join(CONFIG_DIR, "token")
 MAX_CHECKS = 200
 MAX_STEPS = 12
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class PortalError(Exception):
@@ -145,7 +149,43 @@ def cannot_reach(err):
     return 1
 
 
-def cmd_login(_args):
+def printable(text):
+    """Text the terminal can show: on a terminal without UTF-8, the dots of a hidden email become '*'."""
+    encoding = getattr(sys.stdout, "encoding", None) or "ascii"
+    try:
+        text.encode(encoding)
+        return text
+    except (UnicodeEncodeError, LookupError):
+        return text.replace(u"\u2022", "*").encode("ascii", "replace").decode("ascii")
+
+
+def who(answer):
+    """'Name (ab...@example.com)': the account a link belongs to, with most of its email hidden."""
+    name = answer.get("name") or "your account"
+    hint = answer.get("email_hint")
+    return printable("%s (%s)" % (name, hint) if hint else name)
+
+
+def ask_email(given):
+    """The email of the account to link: from the command line, or asked for when oslab runs in a terminal."""
+    email = (given or "").strip().lower()
+    if not email:
+        if not sys.stdin.isatty():
+            print("Usage: oslab login EMAIL   (the email you sign in to OpenSprig with)", file=sys.stderr)
+            return None
+        try:
+            email = input("Email you sign in to OpenSprig with: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+    if len(email) > 254 or not EMAIL_RE.match(email):
+        print("oslab: '%s' is not an email address. Run: oslab login you@example.com (the email you sign in to "
+              "OpenSprig with)." % email[:80], file=sys.stderr)
+        return None
+    return email
+
+
+def cmd_login(args):
     token = read_token()
     if token:
         try:
@@ -154,24 +194,31 @@ def cmd_login(_args):
             return cannot_reach(err)
         if status == 200:
             print("This workstation is already linked to %s. Run 'oslab logout' first to link another account."
-                  % (me.get("name") or "your account"))
+                  % who(me))
             return 0
         forget_token()
+    email = ask_email(getattr(args, "email", None))
+    if not email:
+        return 2
     try:
-        status, start = call("POST", "/device", {"client": client_info()})
+        status, start = call("POST", "/device", {"client": client_info(), "email": email})
     except PortalError as err:
         return cannot_reach(err)
     if status != 200 or "device_code" not in start:
-        print("oslab: the portal did not start the link (%s). Try again in a minute." % (start.get("error") or status),
-              file=sys.stderr)
+        if status == 400 and start.get("error"):
+            print("oslab: %s" % start["error"], file=sys.stderr)
+        else:
+            print("oslab: the portal did not start the link (%s). Try again in a minute."
+                  % (start.get("error") or status), file=sys.stderr)
         return 1
     code = start["user_code"]
     expires = int(start.get("expires_in", 900))
     print()
-    print("To link this workstation to your OpenSprig account:")
+    print("To link this workstation to the OpenSprig account %s:" % email)
     print("  1. Open %s" % start.get("verification_uri_complete", start.get("verification_uri", PORTAL + "/connect")))
     print("     (or go to %s and type the code %s)" % (start.get("verification_uri", PORTAL + "/connect"), code))
-    print("  2. Sign in if you are asked to, check that the page shows %s, and choose Link this machine." % code)
+    print("  2. Sign in as %s, check that the page shows %s, and choose Link this machine." % (email, code))
+    print("     Only that account can approve this code, and only once. Do not share the link.")
     print()
     print("Waiting for you to approve... (the code is valid for %d minutes; Ctrl+C stops)" % (expires // 60))
     interval = max(1, int(start.get("interval", 5)))
@@ -196,8 +243,7 @@ def cmd_login(_args):
                 continue
             if state == "approved" and answer.get("access_token"):
                 save_token(answer["access_token"])
-                print("Linked to %s. Results of 'oslab grade' now show on your lab pages."
-                      % (answer.get("name") or "your account"))
+                print("Linked to %s. Results of 'oslab grade' now show on your lab pages." % who(answer))
                 return 0
             if state == "denied":
                 print("The link was cancelled in the portal. Nothing was saved.")
@@ -211,14 +257,15 @@ def cmd_login(_args):
         print()
         print("Stopped. Nothing was saved.")
         return 1
-    print("The code expired before it was approved. Run 'oslab login' again.")
+    print("The code expired before it was approved. Run 'oslab login %s' again." % email)
     return 1
 
 
 def cmd_status(_args):
     token = read_token()
     if not token:
-        print("Not linked. Run 'oslab login' to see your results on your lab pages.")
+        print("Not linked. Run 'oslab login EMAIL' (the email you sign in to OpenSprig with) to see your results on "
+              "your lab pages.")
         return 1
     try:
         status, me = call("GET", "/whoami", token=token)
@@ -226,13 +273,13 @@ def cmd_status(_args):
         print("Linked, but the portal cannot be reached right now (%s)." % err)
         return 1
     if status == 200:
-        print("Linked to %s on %s." % (me.get("name") or "your account", PORTAL))
+        print("Linked to %s on %s." % (who(me), PORTAL))
         if me.get("since"):
             print("Linked since %s." % str(me["since"])[:10])
         return 0
     if status == 401:
         forget_token()
-        print("The link was removed in the portal. Run 'oslab login' to link this workstation again.")
+        print("The link was removed in the portal. Run 'oslab login EMAIL' to link this workstation again.")
         return 1
     print("The portal answered %s. Try again later." % status)
     return 1
@@ -314,7 +361,7 @@ def cmd_report(args):
         return 0
     if status == 200:
         if answer.get("lab_found") is False:
-            print("Results sent, but the learning portal has no lab called '%s' yet." % args.lab)
+            print("The learning portal has no lab called '%s' yet, so these results were not saved there." % args.lab)
         elif args.kind == "verify":
             print("Verification of %s sent to the learning portal." % args.lab)
         elif answer.get("url"):
@@ -326,7 +373,14 @@ def cmd_report(args):
         return 0
     if status == 401:
         forget_token()
-        print("oslab: this workstation is no longer linked. Run 'oslab login' to link it again.", file=sys.stderr)
+        print("oslab: this workstation is no longer linked. Run 'oslab login EMAIL' to link it again.", file=sys.stderr)
+        return 0
+    if status == 403:
+        # The lab is not open to this account yet (for example before its session), as on the lab page.
+        print("oslab: results not sent: %s" % (answer.get("error") or "this lab is not open for your account."),
+              file=sys.stderr)
+        if args.kind == "grade":
+            print("       Run 'oslab grade %s' again once the lab is open on your lab page." % args.lab, file=sys.stderr)
         return 0
     if status == 429:
         print("oslab: too many results in a short time; this one was not sent.", file=sys.stderr)
@@ -339,7 +393,8 @@ def cmd_report(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="oslab-portal", description="oslab's link to the OpenSprig learning portal.")
     sub = parser.add_subparsers(dest="command")
-    sub.add_parser("login")
+    login = sub.add_parser("login")
+    login.add_argument("email", nargs="?")
     sub.add_parser("status")
     sub.add_parser("logout")
     rep = sub.add_parser("report")

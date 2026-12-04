@@ -90,15 +90,22 @@ Every line should show `PASS`. The check accepts RHEL 8, 9 and 10 by default. To
 
 ## 6. Link your workstation to the learning portal
 So that your `oslab grade` results show on your lab pages in the learning portal, link workstation to your OpenSprig
-account once:
+account once, with the email you sign in to OpenSprig with:
 ```
-oslab login
+oslab login you@example.com
 ```
-It prints a link and a short code. Open the link in your browser, sign in, check that the page shows the same code and
-choose **Link this machine**. From then on every `oslab grade` also sends its PASS and FAIL lines to your lab page. Only
-results are sent: the lab name, each check line, and the OS, host name and oslab version of the VM. `oslab status`
-shows the link, `oslab logout` removes it, and you can also remove it in the portal under **My profile → Lab machines**.
-Set `OSLAB_SEND_RESULTS=no` in `~/.oslab.env` to keep every result on this machine only.
+It prints a link and a short code. Open the link in your browser, sign in with that email, check that the page shows the
+same code and choose **Link this machine**. Only the account with that email can approve the code, it works once, and it
+expires after 15 minutes, so a copied link cannot link anyone else's account. Do not share it anyway.
+
+From then on every `oslab grade` also sends its PASS and FAIL lines to your lab page. Only results are sent: the lab
+name, each check line, and the OS, host name and oslab version of the VM. A lab only records results while it is open
+for you in the portal (for a class, from its session time); before that, `oslab grade` still checks your work but says
+the results were not sent. `oslab status` shows the account the workstation is linked to, `oslab logout` removes the
+link, and you can also remove it in the portal under **My profile → Lab machines**. Set `OSLAB_SEND_RESULTS=no` in
+`~/.oslab.env` to keep every result on this machine only.
+
+Already cloned the labs before? Update them first with `git -C ~/rhcsa10-labs pull`.
 
 ## 7. Snapshot
 Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a machine, you can go back.

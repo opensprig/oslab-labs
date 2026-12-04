@@ -9,7 +9,7 @@ export PATH="$HERE/mockbin:$ROOT/bin:$PATH"
 WORK="$(mktemp -d)"
 export HOME="$WORK/home" OSLAB_CONFIG_DIR="$WORK/config" OSLAB_VERIFY_DIR="$WORK/verify" VERIFY_REMOTE_DIR="$WORK"
 mkdir -p "$HOME"
-python3 "$HERE/mock-portal.py" "$WORK/port" "$WORK/runs.jsonl" &
+python3 "$HERE/mock-portal.py" "$WORK/port" "$WORK/runs.jsonl" "$WORK/closed" &
 MOCK=$!
 trap 'kill $MOCK 2>/dev/null; rm -rf "$WORK"' EXIT
 for _ in $(seq 50); do [ -s "$WORK/port" ] && break; sleep 0.1; done
@@ -28,10 +28,16 @@ check "nothing was sent" '[ "$(runs)" = 0 ]'
 oslab finish files-review >/dev/null
 
 echo "=== login, status"
-out="$(oslab login 2>&1)"
-check "login links the workstation" '[[ "$out" == *"Linked to Test Student"* ]]'
+out="$(oslab login </dev/null 2>&1 || true)"
+check "login without an email shows how to use it" '[[ "$out" == *"Usage: oslab login EMAIL"* ]] && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
+out="$(oslab login not-an-email 2>&1 || true)"
+check "login refuses a wrong email" '[[ "$out" == *"is not an email address"* ]] && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
+out="$(oslab login " Student@Example.com " 2>&1)"
+check "login asks that account to approve" '[[ "$out" == *"Sign in as student@example.com"* ]]'
+check "login links the workstation" '[[ "$out" == *"Linked to Test Student (st"*"@example.com)"* ]]'
 check "token file is private" '[ "$(stat -c %a "$OSLAB_CONFIG_DIR/token")" = 600 ]'
-check "status shows the account" 'oslab status | grep -q "Linked to Test Student"'
+check "status shows the account" 'oslab status | grep -q "Linked to Test Student (st.*@example.com)"'
+check "login again says it is linked" 'oslab login student@example.com | grep -q "already linked to Test Student"'
 
 echo "=== linked: grade sends its results"
 oslab start files-review >/dev/null
@@ -43,7 +49,11 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.1.0 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.2.0 ]'
+touch "$WORK/closed"
+out="$(oslab grade files-review 2>&1)"
+check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'
+rm -f "$WORK/closed"
 oslab finish files-review >/dev/null
 
 echo "=== verify"
