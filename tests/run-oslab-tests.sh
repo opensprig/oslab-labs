@@ -81,6 +81,12 @@ out="$(timeout 10 oslab connect 2>&1 || true)"
 exec 9>&-
 check "connect does not run twice on one workstation" '[[ "$out" == *"already running"* ]]'
 
+echo "=== doctor: the environment check reaches the dashboard"
+out="$(oslab doctor 2>&1 || true)"
+check "doctor runs the environment check" '[[ "$out" == *"Checking the OpenSprig RHCSA lab"* ]]'
+check "doctor sends every check" '[ -s "$WORK/runs-doctor.jsonl" ] && [ "$(python3 -c "import json; r=json.loads(open(\"$WORK/runs-doctor.jsonl\").readline()); print(len(r[\"checks\"]) > 5 and \"client\" in r)")" = True ]'
+check "doctor says where to look" '[[ "$out" == *"your dashboard"* ]]'
+
 echo "=== verify"
 out="$(oslab verify files-review vim-edit files-manage --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
 check "three labs pass" '[ "$(grep -cE "^(files-review|vim-edit|files-manage) +PASS" <<<"$out")" = 3 ]'

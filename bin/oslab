@@ -9,6 +9,7 @@
 #   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
 #                              so grades show on your lab pages
 #   oslab connect              let your lab pages run Start, Check and Finish here (leave it open)
+#   oslab doctor               check that the three VMs are ready (your dashboard shows Lab ready)
 #   oslab status               show the account this workstation is linked to
 #   oslab logout               unlink this workstation
 #   oslab verify LAB... | --session NN | --all [--quick] [--yes]
@@ -150,6 +151,24 @@ case "$action" in
   status|logout|connect)
     [ $# -eq 1 ] || usage 1
     portal "$action"
+    ;;
+  doctor)
+    [ $# -eq 1 ] || usage 1
+    results="$(mktemp "${TMPDIR:-/tmp}/oslab-doctor.XXXXXX")"
+    trap 'rm -f "$results"' EXIT
+    started="$(date +%s)"
+    export OSLAB_RESULTS="$results"
+    set +e
+    bash "$ROOT/session-00-environment/bootstrap/verify-env.sh"
+    rc=$?
+    set -e
+    unset OSLAB_RESULTS
+    if [ "${OSLAB_SEND_RESULTS:-yes}" = yes ] && [ -f "$(config_dir)/token" ]; then
+      portal doctor --rc "$rc" --results "$results" --started "$started" || true
+    elif [ ! -f "$(config_dir)/token" ]; then
+      echo "Tip: run 'oslab login EMAIL' once, and this check also shows on your dashboard in the learning portal."
+    fi
+    exit "$rc"
     ;;
   verify)
     shift

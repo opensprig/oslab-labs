@@ -11,8 +11,10 @@ export OSLAB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 pass=0
 fail=0
-ok()  { printf '  [ PASS ] %s\n' "$1"; pass=$((pass + 1)); }
-bad() { printf '  [ FAIL ] %s\n' "$1"; fail=$((fail + 1)); }
+# `oslab doctor` sets OSLAB_RESULTS and sends these lines to the learning portal (your dashboard shows Lab ready).
+record() { if [ -n "${OSLAB_RESULTS:-}" ]; then printf '%s\t%s\t\n' "$1" "$2" >> "$OSLAB_RESULTS" 2>/dev/null || true; fi; }
+ok()  { printf '  [ PASS ] %s\n' "$1"; pass=$((pass + 1)); record PASS "$1"; }
+bad() { printf '  [ FAIL ] %s\n' "$1"; fail=$((fail + 1)); record FAIL "$1"; }
 chk() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
 
 ssh_opts=(-o BatchMode=yes -o "ConnectTimeout=${SSH_TIMEOUT}")

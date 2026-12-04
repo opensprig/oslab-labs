@@ -107,6 +107,10 @@ link, and you can also remove it in the portal under **My profile → Lab machin
 
 Already cloned the labs before? Update them first with `git -C ~/rhcsa10-labs pull`.
 
+Then run the environment check once more with `oslab doctor`: it runs the same checks as `verify-env.sh` and shows the
+result on your dashboard in the learning portal (**Lab ready**, or what to fix). Your instructor sees who is ready
+before the first class.
+
 Each time you study, run this in a terminal on workstation and leave that window open:
 ```
 oslab connect

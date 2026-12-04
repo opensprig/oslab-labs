@@ -97,6 +97,13 @@ class Handler(BaseHTTPRequestHandler):
             with open(DONE_FILE, "a") as handle:
                 handle.write(json.dumps(body) + "\n")
             return self.answer(200, {"ok": True})
+        if self.path == "/api/public/oslab/doctor":
+            if not self.authorised():
+                return self.answer(401, {"error": "not linked"})
+            with open(RUNS_FILE.replace(".jsonl", "-doctor.jsonl"), "a") as handle:
+                handle.write(json.dumps(body) + "\n")
+            failed = sum(1 for c in body["checks"] if c["r"] == "FAIL")
+            return self.answer(200, {"ok": failed == 0 and body["rc"] == 0, "passed": len(body["checks"]) - failed, "failed": failed})
         if self.path == "/api/public/oslab/revoke":
             STATE["revoked"] = True
             return self.answer(200, {"ok": True})

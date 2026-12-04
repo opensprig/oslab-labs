@@ -7,6 +7,7 @@
   portal.py connect   let the lab pages run Start, Check and Finish on this workstation (runs until Ctrl+C)
   portal.py status    show the account this workstation is linked to
   portal.py logout    unlink this workstation (the link is also removed in the portal)
+  portal.py doctor --rc N --results FILE --started EPOCH
   portal.py report --kind grade|verify --lab LAB --rc N --results FILE --started EPOCH
                    [--steps FILE] [--os-release FILE]
 
@@ -577,6 +578,37 @@ def cmd_report(args):
     return 0
 
 
+def cmd_doctor(args):
+    """Sends the result of verify-env.sh (oslab doctor), so the dashboard shows Lab ready or what to fix."""
+    token = read_token()
+    if not token:
+        return 0
+    found = read_results(args.results) if args.results else []
+    checks = [{"r": c["r"], "t": c["t"]} for c in found if c["r"] in ("PASS", "FAIL")][:100]
+    body = {"rc": args.rc, "checks": checks, "seconds": max(0, int(time.time()) - args.started) if args.started else 0,
+            "client": client_info()}
+    try:
+        status, answer = call("POST", "/doctor", body, token=token)
+    except PortalError as err:
+        print("oslab: could not send the check to the learning portal (%s)." % err, file=sys.stderr)
+        return 0
+    if status == 200:
+        if answer.get("ok"):
+            print("Sent to the learning portal: your dashboard now shows Lab ready.")
+        else:
+            print("Sent to the learning portal: your dashboard shows what to fix. Run 'oslab doctor' again after fixing it.")
+        return 0
+    if status == 401:
+        forget_token()
+        print("oslab: this workstation is no longer linked. Run 'oslab login EMAIL' to link it again.", file=sys.stderr)
+        return 0
+    if status == 404:
+        print("oslab: the learning portal does not take lab checks yet.", file=sys.stderr)
+        return 0
+    print("oslab: the learning portal did not accept the check (%s)." % (answer.get("error") or status), file=sys.stderr)
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="oslab-portal", description="oslab's link to the OpenSprig learning portal.")
     sub = parser.add_subparsers(dest="command")
@@ -584,6 +616,10 @@ def main(argv=None):
     login.add_argument("email", nargs="?")
     sub.add_parser("status")
     sub.add_parser("connect")
+    doc = sub.add_parser("doctor")
+    doc.add_argument("--rc", type=int, default=1)
+    doc.add_argument("--results")
+    doc.add_argument("--started", type=int, default=0)
     sub.add_parser("logout")
     rep = sub.add_parser("report")
     rep.add_argument("--kind", choices=("grade", "verify"), required=True)
@@ -595,7 +631,7 @@ def main(argv=None):
     rep.add_argument("--os-release", dest="os_release")
     args = parser.parse_args(argv)
     commands = {"login": cmd_login, "status": cmd_status, "logout": cmd_logout, "report": cmd_report,
-                "connect": cmd_connect}
+                "connect": cmd_connect, "doctor": cmd_doctor}
     if args.command not in commands:
         parser.print_help()
         return 2
