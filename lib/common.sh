@@ -9,7 +9,11 @@ PASS=0
 FAIL=0
 
 info() { printf '%s\n' "$*"; }
-die()  { printf 'ERROR: %s\n' "$*" >&2; exit 2; }
+# _record RESULT TEXT : keep a check result for oslab, which sends it to the learning portal when linked.
+_record() {
+  if [ -n "${OSLAB_RESULTS:-}" ]; then printf '%s\t%s\n' "$1" "$2" >> "$OSLAB_RESULTS" 2>/dev/null || true; fi
+}
+die()  { printf 'ERROR: %s\n' "$*" >&2; _record ERROR "$*"; exit 2; }
 
 # on HOST COMMAND...  : run a command on a lab VM as the student user.
 on() {
@@ -35,8 +39,8 @@ need_hosts() {
   done
 }
 
-pass() { printf '  [ PASS ] %s\n' "$1"; PASS=$((PASS + 1)); }
-fail() { printf '  [ FAIL ] %s\n' "$1"; FAIL=$((FAIL + 1)); }
+pass() { printf '  [ PASS ] %s\n' "$1"; PASS=$((PASS + 1)); _record PASS "$1"; }
+fail() { printf '  [ FAIL ] %s\n' "$1"; FAIL=$((FAIL + 1)); _record FAIL "$1"; }
 
 # check DESCRIPTION COMMAND... : run a command on this VM; PASS when it exits 0.
 check() {

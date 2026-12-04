@@ -14,7 +14,24 @@ oslab info   files-manage  # what the lab is about
 oslab start  files-manage  # prepare the VMs
 oslab grade  files-review  # check your work (graded labs only)
 oslab finish files-manage  # clean up
+oslab login                # once: link workstation to your account, so grades show on your lab pages
 ```
+
+After `oslab login`, each `oslab grade` also sends its PASS and FAIL lines to the lab's page in the OpenSprig learning
+portal (https://learning.opensprig.com). The portal never sends commands or code to your VMs.
+
+## For instructors: verify the labs
+Before students rely on a lab's checks, run it end to end on a practice set of VMs (take snapshots first):
+```
+oslab verify users-groups-passwords     # one lab
+oslab verify --session 16               # every lab of a session
+oslab verify --all                      # everything; add --quick to skip the second start and finish
+```
+For each lab it runs the setup, checks that grading **fails** before the solution, runs the commands from
+`solution.sh` on the lab's VM, checks that grading **passes**, cleans up, and then starts and cleans up once more.
+Logs of every step are kept in `~/oslab-verify/<date>/`. When workstation is linked (`oslab login`), each result is
+also sent to the portal, where Studio shows which labs passed on which RHEL version. Labs that need a person (the
+Red Hat registration lab) are reported as MANUAL.
 
 ## Start here
 1. **Session 0 - Build your lab:** [session-00-environment](session-00-environment/README.md)
@@ -49,12 +66,14 @@ oslab finish files-manage  # clean up
 lab.env                    settings: addresses, user, NICs, supported RHEL versions
 bin/oslab                  lab helper (runs on workstation; `oslab config` shows settings)
 lib/common.sh              shared helper functions for lab scripts
+lib/verify.sh              `oslab verify` (end-to-end runs for instructors)
+lib/portal.py              `oslab login`, `status`, `logout` and sending results (Python 3 standard library)
 session-00-environment/    kickstart files and setup scripts for the 3 VMs
 session-NN/labs/<lab>/     README.md, lab.conf, setup.sh, grade.sh (graded labs), reset.sh, solution.sh
-tests/                     offline tests (no VMs needed) for the file-handling labs
+tests/                     offline tests (no VMs needed): file-handling labs, vim lab, oslab itself (run-oslab-tests.sh)
 ```
 
 ## Important notes
-- The labs have only been checked offline (syntax and mock tests). Instructors should run each session's labs on real RHEL VMs (8, 9 or 10) before class.
+- The labs have only been checked offline (syntax and mock tests). Instructors should run `oslab verify` for each session's labs on real RHEL VMs (8, 9 or 10) before class.
 - Lab passwords in the kickstart files are public (`student`/`student`, `root`/`redhat`). Use these VMs only on a private NAT network.
 - Try a lab yourself before reading `solution.sh`.

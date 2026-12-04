@@ -6,8 +6,16 @@
 #   oslab start  LAB           prepare the VMs for a lab
 #   oslab grade  LAB           check your work (graded labs and exercises)
 #   oslab finish LAB           clean up after a lab
+#   oslab login                link this workstation to your OpenSprig account, so grades show on your lab pages
+#   oslab status               show the account this workstation is linked to
+#   oslab logout               unlink this workstation
+#   oslab verify LAB... | --session NN | --all [--quick] [--yes]
+#                              instructors: run labs end to end with their solutions (changes the VMs)
 #   oslab config               show the settings in use (see lab.env)
+#   oslab version              show the oslab version
 set -euo pipefail
+
+OSLAB_VERSION="1.1.0"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
@@ -24,11 +32,14 @@ if [ ! -f "$ROOT/lib/env.sh" ]; then
   exit 1
 fi
 export OSLAB_ROOT="$ROOT"
+# common.sh loads lib/env.sh (the settings) and gives us `on` to run commands on the VMs.
 # shellcheck disable=SC1091
-. "$ROOT/lib/env.sh"
+. "$ROOT/lib/common.sh"
+# shellcheck disable=SC1091
+. "$ROOT/lib/verify.sh"
 
 usage() {
-  sed -n '2,9p' "$SELF" | sed 's/^# \{0,1\}//'
+  awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$SELF"
   exit "${1:-1}"
 }
 
@@ -58,25 +69,84 @@ run_script() {
   ( cd "$dir" && bash "./$script" )
 }
 
+# ---- learning portal ------------------------------------------------------------------
+config_dir() { printf '%s\n' "${OSLAB_CONFIG_DIR:-$HOME/.config/oslab}"; }
+
+find_python() {
+  local p
+  for p in python3 /usr/libexec/platform-python; do
+    if command -v "$p" >/dev/null 2>&1; then command -v "$p"; return 0; fi
+  done
+  return 1
+}
+
+portal() {
+  local py
+  if ! py="$(find_python)"; then
+    echo "oslab: Python 3 is needed to talk to the learning portal. Install it with: sudo dnf install python3" >&2
+    return 1
+  fi
+  OSLAB_VERSION="$OSLAB_VERSION" OSLAB_PORTAL_URL="$OSLAB_PORTAL_URL" OSLAB_CONFIG_DIR="$(config_dir)" \
+    "$py" "$ROOT/lib/portal.py" "$@"
+}
+
+# login_tip : remind people who have not linked this workstation, at most once a day.
+login_tip() {
+  local dir mark
+  dir="$(config_dir)"; mark="$dir/tip-shown"
+  if [ -f "$mark" ] && [ -n "$(find "$mark" -mmin -1440 2>/dev/null)" ]; then return 0; fi
+  mkdir -p "$dir" 2>/dev/null && touch "$mark" 2>/dev/null
+  echo "Tip: run 'oslab login' once, and your results will show on your lab pages in the learning portal."
+}
+
+# send_results KIND LAB RC RESULTS STARTED [STEPS] : send results to the portal when this workstation is linked.
+# Never fails: the grade shown in the terminal is what counts on this machine.
+send_results() {
+  local kind="$1" lab="$2" rc="$3" results="$4" started="$5" steps="${6:-}" osfile host
+  [ "${OSLAB_SEND_RESULTS:-yes}" = yes ] || return 0
+  if [ ! -f "$(config_dir)/token" ]; then
+    [ "$kind" = grade ] && login_tip
+    return 0
+  fi
+  osfile="$(mktemp "${TMPDIR:-/tmp}/oslab-os.XXXXXX")"
+  host="${HOSTS%% *}"
+  # The OS of the lab VM (for example RHEL 10.0); this machine's when the VM cannot be reached.
+  if [ "$rc" -ge 2 ] || [ -z "$host" ] || ! on "$host" 'cat /etc/os-release' > "$osfile" 2>/dev/null; then
+    cat /etc/os-release > "$osfile" 2>/dev/null || true
+  fi
+  portal report --kind "$kind" --lab "$lab" --rc "$rc" --results "$results" --started "$started" \
+    --os-release "$osfile" ${steps:+--steps "$steps"} || true
+  rm -f "$osfile"
+}
+
 action="${1:-}"
 [ -n "$action" ] || usage 1
 
 case "$action" in
   -h|--help|help) usage 0 ;;
+  version|--version) echo "oslab $OSLAB_VERSION" ;;
   config)
-    for v in SUPPORTED_RHEL LAB_OS_IDS REQUIRE_SELINUX_ENFORCING LAB_DOMAIN LAB_SUBNET LAB_PREFIX WORKSTATION_IP SERVERA_IP SERVERB_IP LAB_NIC LAB_CONN INTERNET_TEST_URL LAB_USER LAB_TEST_PASSWORD SSH_TIMEOUT; do
-      printf '%-26s %s\n' "$v" "${!v}"
+    for v in SUPPORTED_RHEL LAB_OS_IDS REQUIRE_SELINUX_ENFORCING LAB_DOMAIN LAB_SUBNET LAB_PREFIX WORKSTATION_IP SERVERA_IP SERVERB_IP LAB_NIC LAB_CONN INTERNET_TEST_URL LAB_USER LAB_TEST_PASSWORD SSH_TIMEOUT OSLAB_PORTAL_URL OSLAB_SEND_RESULTS; do
+      printf '%-26s %s\n' "$v" "${!v:-}"
     done
     ;;
   list)
-    printf '%-18s %-8s %-9s %s\n' LAB SESSION TYPE TITLE
+    printf '%-24s %-8s %-9s %s\n' LAB SESSION TYPE TITLE
     for conf in "$ROOT"/session-*/labs/*/lab.conf; do
       [ -f "$conf" ] || continue
       dir="$(dirname "$conf")"
       session="$(basename "$(dirname "$(dirname "$dir")")")"
       load_conf "$dir"
-      printf '%-18s %-8s %-9s %s\n' "$(basename "$dir")" "${session#session-}" "$TYPE" "$TITLE"
+      printf '%-24s %-8s %-9s %s\n' "$(basename "$dir")" "${session#session-}" "$TYPE" "$TITLE"
     done
+    ;;
+  login|status|logout)
+    [ $# -eq 1 ] || usage 1
+    portal "$action"
+    ;;
+  verify)
+    shift
+    verify_main "$@"
     ;;
   info|start|grade|finish)
     [ $# -eq 2 ] || usage 1
@@ -92,7 +162,18 @@ case "$action" in
         if [ "$TYPE" = "guided" ] && [ ! -f "$dir/grade.sh" ]; then
           echo "oslab: guided exercises are not graded."; exit 1
         fi
+        [ -f "$dir/grade.sh" ] || { echo "oslab: this lab has no grade.sh." >&2; exit 1; }
+        results="$(mktemp "${TMPDIR:-/tmp}/oslab-results.XXXXXX")"
+        trap 'rm -f "$results"' EXIT
+        started="$(date +%s)"
+        export OSLAB_RESULTS="$results"
+        set +e
         run_script "$dir" grade.sh
+        rc=$?
+        set -e
+        unset OSLAB_RESULTS
+        send_results grade "$2" "$rc" "$results" "$started"
+        exit "$rc"
         ;;
       finish) run_script "$dir" reset.sh ;;
     esac

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Offline tests of oslab itself: sending results to the learning portal (a local stand-in, tests/mock-portal.py),
+# login, status and logout, and `oslab verify` on the labs that run without VMs. ssh is replaced by
+# tests/mockbin/ssh and the "student home" is a temporary directory, so nothing outside it is touched.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(dirname "$HERE")"
+export PATH="$HERE/mockbin:$ROOT/bin:$PATH"
+WORK="$(mktemp -d)"
+export HOME="$WORK/home" OSLAB_CONFIG_DIR="$WORK/config" OSLAB_VERIFY_DIR="$WORK/verify" VERIFY_REMOTE_DIR="$WORK"
+mkdir -p "$HOME"
+python3 "$HERE/mock-portal.py" "$WORK/port" "$WORK/runs.jsonl" &
+MOCK=$!
+trap 'kill $MOCK 2>/dev/null; rm -rf "$WORK"' EXIT
+for _ in $(seq 50); do [ -s "$WORK/port" ] && break; sleep 0.1; done
+export OSLAB_PORTAL_URL="http://127.0.0.1:$(cat "$WORK/port")"
+
+failures=0
+check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; failures=$((failures + 1)); fi; }
+runs() { [ -f "$WORK/runs.jsonl" ] && wc -l < "$WORK/runs.jsonl" | tr -d ' ' || echo 0; }
+last() { tail -n 1 "$WORK/runs.jsonl" | python3 -c "import json,sys; r=json.load(sys.stdin); print($1)"; }
+
+echo "=== not linked: grade works and sends nothing"
+oslab start files-review >/dev/null
+out="$(oslab grade files-review 2>&1 || true)"
+check "grade prints the login tip" '[[ "$out" == *"oslab login"* ]]'
+check "nothing was sent" '[ "$(runs)" = 0 ]'
+oslab finish files-review >/dev/null
+
+echo "=== login, status"
+out="$(oslab login 2>&1)"
+check "login links the workstation" '[[ "$out" == *"Linked to Test Student"* ]]'
+check "token file is private" '[ "$(stat -c %a "$OSLAB_CONFIG_DIR/token")" = 600 ]'
+check "status shows the account" 'oslab status | grep -q "Linked to Test Student"'
+
+echo "=== linked: grade sends its results"
+oslab start files-review >/dev/null
+if oslab grade files-review >/dev/null 2>&1; then echo "  FAIL grade passed before the solution"; failures=$((failures + 1)); fi
+check "a failing grade was sent" '[ "$(runs)" = 1 ] && [ "$(last "r[\"kind\"],r[\"rc\"]")" = "grade 1" ]'
+check "it lists every check" '[ "$(last "len(r[\"checks\"])")" = 12 ]'
+check "it names the lab" '[ "$(last "r[\"lab\"]")" = files-review ]'
+bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
+out="$(oslab grade files-review 2>&1)"
+check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
+check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.1.0 ]'
+oslab finish files-review >/dev/null
+
+echo "=== verify"
+out="$(oslab verify files-review vim-edit files-manage --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
+check "three labs pass" '[ "$(grep -cE "^(files-review|vim-edit|files-manage) +PASS" <<<"$out")" = 3 ]'
+check "checks fail before the solution" '[[ "$out" == *"checks fail before the solution, as they should"* ]]'
+check "a verify result per lab was sent" '[ "$(grep -c "\"kind\": \"verify\"" "$WORK/runs.jsonl")" = 3 ]'
+check "steps are sent" '[ "$(last "len(r[\"steps\"])")" -ge 4 ]'
+out="$(oslab verify register-system --yes --no-send 2>&1)"
+check "a lab that needs a person is MANUAL" 'grep -qE "^register-system +MANUAL" <<<"$out"'
+check "verify refuses without --yes when not interactive" '! oslab verify files-review </dev/null >/dev/null 2>&1'
+
+echo "=== solution extraction"
+. "$ROOT/lib/verify.sh"
+ex="$(verify_solution "$ROOT/session-03/labs/users-groups-passwords")"
+check "walkthrough runs on servera" '[ "$(head -n1 <<<"$ex")" = servera ]'
+check "keeps the commands typed on servera" 'grep -q "sudo groupadd -g 30000 developers" <<<"$ex"'
+check "leaves out oslab and ssh" '! grep -qE "^(oslab|ssh) " <<<"$ex"'
+check "register-system needs a person" '! verify_solution "$ROOT/session-01/labs/register-system" >/dev/null'
+
+echo "=== logout"
+check "logout unlinks" 'oslab logout | grep -q "no longer linked" && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
+check "status after logout" '! oslab status >/dev/null'
+
+if [ "$failures" -eq 0 ]; then echo "ALL OSLAB TESTS PASSED"; else echo "$failures FAILURE(S)"; exit 1; fi

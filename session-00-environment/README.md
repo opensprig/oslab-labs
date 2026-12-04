@@ -10,9 +10,26 @@ Build three RHEL virtual machines (RHEL 8, 9 or 10) in VMware Workstation. Do th
 
 ## What you need
 - A PC with at least 8 GB of free RAM and 70 GB of free disk space. 16 GB RAM in total is comfortable.
+- For RHEL 10: a CPU with **x86-64-v3** (AVX2), which Intel Core processors have had since 2013 and AMD since 2015. Check it first (step 0).
 - VMware Workstation installed.
 - The **RHEL DVD ISO** (8, 9 or 10: the full DVD, not the small boot ISO) from your Red Hat Developer account.
 - Internet access during installation.
+
+## 0. Check your CPU (RHEL 10 only)
+RHEL 10 only starts on processors with the x86-64-v3 instructions (AVX2). On an older processor the installer
+reboots at once or stops with `Fatal glibc error: CPU does not support x86-64-v3`. Check before you download:
+
+| Your PC | How to check |
+|---|---|
+| Linux | `grep -qw avx2 /proc/cpuinfo && echo "RHEL 10 is fine"` |
+| Windows | Download Coreinfo from Microsoft Sysinternals, run `coreinfo64 -accepteula` in a terminal and look for a `*` on the AVX2 line |
+| Mac with Intel | `sysctl -n machdep.cpu.leaf7_features \| grep -qw AVX2 && echo "RHEL 10 is fine"` |
+| Mac with Apple silicon (M1 or later) | Use the ARM (aarch64) DVD of RHEL 10 |
+
+Intel Core i3, i5 and i7 from the 4th generation (2013) and every AMD Ryzen have it. Many Celeron, Pentium and Atom
+laptops do not, even new ones. **No AVX2?** Install **RHEL 9** instead: the labs accept RHEL 8, 9 and 10 and work the
+same way. (AlmaLinux 10 also ships a separate x86-64-v2 build for older processors; to use it set
+`LAB_OS_IDS="rhel almalinux"` as shown in step 5.)
 
 ## 1. Network
 Use **one network adapter per VM, set to NAT** (the VMware default). All three VMs share the same NAT network, so they reach the internet and each other. The lab addresses are added on top of the automatic NAT address in step 4. No host-only network is needed.
@@ -71,7 +88,19 @@ cd ~/rhcsa10-labs
 ```
 Every line should show `PASS`. The check accepts RHEL 8, 9 and 10 by default. To accept other versions, set `SUPPORTED_RHEL` (for example `SUPPORTED_RHEL="9 10"`, or `any` to skip the version check) and, for a clone such as Rocky or AlmaLinux, `LAB_OS_IDS="rhel rocky almalinux"`.
 
-## 6. Snapshot
+## 6. Link your workstation to the learning portal
+So that your `oslab grade` results show on your lab pages in the learning portal, link workstation to your OpenSprig
+account once:
+```
+oslab login
+```
+It prints a link and a short code. Open the link in your browser, sign in, check that the page shows the same code and
+choose **Link this machine**. From then on every `oslab grade` also sends its PASS and FAIL lines to your lab page. Only
+results are sent: the lab name, each check line, and the OS, host name and oslab version of the VM. `oslab status`
+shows the link, `oslab logout` removes it, and you can also remove it in the portal under **My profile → Lab machines**.
+Set `OSLAB_SEND_RESULTS=no` in `~/.oslab.env` to keep every result on this machine only.
+
+## 7. Snapshot
 Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a machine, you can go back.
 
 ## Troubleshooting
@@ -94,5 +123,7 @@ Take a VMware snapshot of all three VMs named `clean-install`. If a lab breaks a
 | `LAB_DISK1` | `/dev/sdb` | First extra disk on servera (sessions 15, 16, 20) |
 | `LAB_DISK2` | `/dev/sdc` | Second extra disk on servera (session 16) |
 | `INTERNET_TEST_URL` | `https://access.redhat.com` | Used to test internet access |
+| `OSLAB_PORTAL_URL` | `https://learning.opensprig.com` | Where `oslab grade` sends results after `oslab login` |
+| `OSLAB_SEND_RESULTS` | `yes` | `no` keeps every result on this machine |
 
 The kickstart files in `kickstart/` are fixed text for the default addresses and `student` user. If you change those settings, run `configure-network.sh` afterwards: it rewrites `/etc/hosts` from your settings.
