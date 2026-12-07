@@ -17,7 +17,7 @@ task tom-change
 check_sudo_on "tom comment is Tom Baker" servera '[ "$(getent passwd tom | cut -d: -f5)" = "Tom Baker" ]'
 check_sudo_on "tom shell is /bin/sh" servera '[ "$(getent passwd tom | cut -d: -f7)" = "/bin/sh" ]'
 task tom-lock
-check_sudo_on "tom account is locked" servera 'passwd -S tom | awk "{print \$2}" | grep -qx LK'
+check_sudo_on "tom account is locked" servera 'getent shadow tom | cut -d: -f2 | grep -q "^!"'
 task temp1
 check_sudo_on "temp1 user is removed" servera '! id temp1'
 check_sudo_on "temp1 home directory is removed" servera '! test -d /home/temp1'
