@@ -36,8 +36,8 @@ out="$(oslab login " Student@Example.com " 2>&1)"
 check "login asks that account to approve" '[[ "$out" == *"Sign in as student@example.com"* ]]'
 check "login links the workstation" '[[ "$out" == *"Linked to Test Student (st"*"@example.com)"* ]]'
 check "token file is private" '[ "$(stat -c %a "$OSLAB_CONFIG_DIR/token")" = 600 ]'
-check "status shows the account" 'oslab status | grep -q "Linked to Test Student (st.*@example.com)"'
-check "login again says it is linked" 'oslab login student@example.com | grep -q "already linked to Test Student"'
+check "status shows the account" 'oslab status | grep >/dev/null "Linked to Test Student (st.*@example.com)"'
+check "login again says it is linked" 'oslab login student@example.com | grep >/dev/null "already linked to Test Student"'
 
 echo "=== linked: grade sends its results"
 oslab start files-review >/dev/null
@@ -150,7 +150,7 @@ out="$(PATH="$WORK/nossh:$PATH" LAB_MODE=single LAB_USER=nobody-here oslab start
 check "it refuses to run as another user" '[[ "$out" == *"Run oslab as nobody-here on this VM"* ]]'
 out="$(single oslab doctor 2>&1 || true)"
 check "doctor checks the one VM" '[[ "$out" == *"Checking the OpenSprig RHCSA lab (one VM)"* ]] && [[ "$out" == *"points to this VM"* ]] && [[ "$out" != *"ssh was used"* ]]'
-check "config shows the lab size" 'single oslab config | grep -q "LAB_MODE.*single"'
+check "config shows the lab size" 'single oslab config | grep >/dev/null "LAB_MODE.*single"'
 # (in a subshell: common.sh has its own check, pass and fail)
 lp() { bash -c '. "$1/lib/common.sh"; lab_part "$2" "$3"' _ "$ROOT" "$1" "$2"; }
 check "partition names for sd and NVMe disks" '[ "$(lp /dev/sdb 1)" = /dev/sdb1 ] && [ "$(lp /dev/nvme0n2 2)" = /dev/nvme0n2p2 ] && [ "$(lp /dev/vdb 1)" = /dev/vdb1 ]'
@@ -168,7 +168,7 @@ echo "=== lab pages for the portal (portal.json)"
 check "every lab page follows the portal's rules and names the grade steps" 'python3 "$ROOT/tests/check-portal.py" >/dev/null'
 
 echo "=== logout"
-check "logout unlinks" 'oslab logout | grep -q "no longer linked" && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
+check "logout unlinks" 'oslab logout | grep >/dev/null "no longer linked" && [ ! -f "$OSLAB_CONFIG_DIR/token" ]'
 check "status after logout" '! oslab status >/dev/null'
 
 if [ "$failures" -eq 0 ]; then echo "ALL OSLAB TESTS PASSED"; else echo "$failures FAILURE(S)"; exit 1; fi

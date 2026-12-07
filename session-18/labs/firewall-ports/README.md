@@ -19,6 +19,11 @@ Publish a web site on a non-standard port on servera: allow the port in SELinux 
 6. **From workstation, test the site**
 7. **Grade on workstation**
 
+**One-VM lab:** workstation is this same VM, so step 6 runs here. A machine can always reach itself, so the test works
+even before the firewall rule is added; the grader checks the rule itself. To see the firewall block a request, run
+`curl http://172.25.250.10:8082` from another machine that can reach the lab network (for example your own computer)
+before and after adding the rule.
+
 The full guide with hints and solutions is in the OpenSprig learning portal. Reference commands are in `solution.sh`.
 
 ## Optional console exercise (not graded)

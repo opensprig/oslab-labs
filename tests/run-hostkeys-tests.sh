@@ -46,5 +46,24 @@ before="$(md5sum < "$HOME/.ssh/known_hosts")"
 run learn_lab_host_keys >/dev/null
 check "known machines are left alone" '[ "$(md5sum < "$HOME/.ssh/known_hosts")" = "$before" ]'
 
+echo "=== one-VM lab"
+export HOME="$WORK/single"; mkdir -p "$HOME/.ssh"
+: > "$WORK/scanned"
+cat > "$WORK/bin/ssh-keyscan" <<S
+#!/bin/bash
+for a; do ip="\$a"; done
+echo "\$ip" >> "$WORK/scanned"
+case "\$ip" in 172.25.250.10) echo "\$ip ssh-ed25519 AAAAkey\$ip" ;; esac
+S
+chmod +x "$WORK/bin/ssh-keyscan"
+LAB_MODE=single run add_lab_ssh_config
+cfg="$(cat "$HOME/.ssh/config")"
+check "config: all names, only servera's address" '[[ "$cfg" == *"Host workstation workstation.lab.example.com 172.25.250.10 servera servera.lab.example.com serverb serverb.lab.example.com"* ]] && [[ "$cfg" != *172.25.250.9* ]] && [[ "$cfg" != *172.25.250.11* ]]'
+out="$(LAB_MODE=single run learn_lab_host_keys)"
+kh="$(cat "$HOME/.ssh/known_hosts")"
+check "only servera's address is scanned" '[ "$(sort -u "$WORK/scanned")" = 172.25.250.10 ]'
+check "one key stored under all three names" '[ "$(grep -c . "$HOME/.ssh/known_hosts")" = 1 ] && ( for n in workstation servera serverb workstation.lab.example.com serverb.lab.example.com 172.25.250.10; do [[ ",${kh%% *}," == *",$n,"* ]] || exit 1; done )'
+check "the message names this VM" '[[ "$out" == *"this VM (172.25.250.10)"* ]]'
+
 echo
 [ "$failures" = 0 ] && echo "All host key tests passed." || { echo "$failures host key test(s) failed."; exit 1; }

@@ -7,11 +7,17 @@
 
 LAB_SSH_MARK="# opensprig lab machines"
 
+# lab_ssh_addr NAME : the address NAME answers at. In the one-VM lab (LAB_MODE=single) workstation and serverb are
+# other names for servera, so all three are servera's address.
+lab_ssh_addr() {
+  if [ "${LAB_MODE:-three}" = single ]; then lab_ip servera; else lab_ip "$1"; fi
+}
+
 # lab_ssh_patterns : every way a lab machine is reached: short name, full name and address.
 lab_ssh_patterns() {
   local h
   for h in workstation servera serverb; do
-    printf '%s\n' "$h" "$h.$LAB_DOMAIN" "$(lab_ip "$h")"
+    printf '%s\n' "$h" "$h.$LAB_DOMAIN" "$(lab_ssh_addr "$h")"
   done | awk 'NF && !seen[$0]++' | tr '\n' ' '
 }
 
@@ -29,13 +35,13 @@ add_lab_ssh_config() {
 }
 
 # learn_lab_host_keys : for each lab machine that answers now and is not in known_hosts yet, remember its key
-# under its short name, full name and address. Machines that are not up yet are skipped: the first ssh to
+# under its short name, full name and address (one-VM lab: one key, stored under all three machines' names). Machines that are not up yet are skipped: the first ssh to
 # them (doctor, or a lab step) remembers the key then, without asking.
 learn_lab_host_keys() {
   local known="$HOME/.ssh/known_hosts" h ip scan
   local -A names=()
   for h in workstation servera serverb; do
-    ip="$(lab_ip "$h")"
+    ip="$(lab_ssh_addr "$h")"
     [ -n "$ip" ] || continue
     names[$ip]+="${names[$ip]:+,}$h,$h.$LAB_DOMAIN"
   done
@@ -46,6 +52,7 @@ learn_lab_host_keys() {
     [ -n "$scan" ] || continue
     printf '%s\n' "$scan" | awk -v n="${names[$ip]},$ip" '{ $1 = n; print }' >> "$known"
     chmod 600 "$known"
-    echo "  Remembered the SSH fingerprint of ${names[$ip]%%,*} ($ip)"
+    if [ "${LAB_MODE:-three}" = single ]; then echo "  Remembered the SSH fingerprint of this VM ($ip) for workstation, servera and serverb"
+    else echo "  Remembered the SSH fingerprint of ${names[$ip]%%,*} ($ip)"; fi
   done
 }
