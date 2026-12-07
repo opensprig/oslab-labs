@@ -2,7 +2,7 @@
 # Run on workstation as the student user (not root), from the cloned repository:
 #   ./session-00-environment/bootstrap/prepare-workstation.sh
 # It installs the oslab command, sets up SSH keys to servera and serverb, and
-# makes the first SSH login prompt-free. You type the lab user's password twice.
+# makes the first SSH login prompt-free (the lab machines' SSH fingerprints are accepted, see lib/hostkeys.sh). You type the lab user's password twice.
 # In the one-VM lab (LAB_MODE=single) run it on servera: the key is copied to servera itself, so
 # `ssh servera` (or serverb, workstation) in a lab step works without a password. You type it once.
 #   --local   do only the steps on this VM (the oslab command, the SSH key and config); `oslab doctor` copies the
@@ -26,19 +26,16 @@ echo "1/3 Installing the oslab command"
 if [ -w "${OSLAB_BIN_DIR:-/usr/local/bin}" ]; then ln -sf "$repo/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"
 else sudo ln -sf "$repo/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"; fi
 
-echo "2/3 Creating an SSH key if you do not have one"
+echo "2/3 Creating an SSH key if you do not have one, and trusting the lab machines' SSH fingerprints"
 mkdir -p ~/.ssh
 chmod 700 ~/.ssh
 [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
-if ! grep -q '^Host servera serverb' ~/.ssh/config 2>/dev/null; then
-  cat >> ~/.ssh/config <<CFG
-Host servera serverb workstation
-    User ${LAB_USER}
-    StrictHostKeyChecking accept-new
-CFG
-  chmod 600 ~/.ssh/config
-fi
+# Never stop at the SSH fingerprint question for the lab machines (by short name, full name or address).
+# shellcheck disable=SC1091
+. "$repo/lib/hostkeys.sh"
+add_lab_ssh_config
+learn_lab_host_keys
 
 if [ "$local_only" = yes ]; then
   echo "3/3 Skipped: oslab doctor copies your key to servera and serverb once they are up"
