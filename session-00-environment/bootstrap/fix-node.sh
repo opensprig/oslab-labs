@@ -45,8 +45,11 @@ if id "$LAB_USER" >/dev/null 2>&1 && ! runuser -u "$LAB_USER" -- sudo -n true >/
   rm -f "$tmp"
 fi
 
-# 2. The lab address, beside the automatic (NAT) address on the same adapter. Only on the VM oslab runs on.
-if ! has_ip "$ip"; then
+# 2. The lab address, beside the automatic (NAT) address on the same adapter. Only on the VM oslab runs on, and never
+# in the one-VM lab: there the VM keeps its own address and the names point to it (its network is not changed).
+if [ "$role" = single ]; then
+  has_ip "$ip" || todo "this VM does not have the address $ip that the lab uses; set SERVERA_IP in ~/.oslab.env to one 'ip -4 addr' shows, or remove it there"
+elif ! has_ip "$ip"; then
   if [ "$OSLAB_LOCAL" = yes ]; then
     dev="${LAB_NIC:-$(ip -o -4 route show default 2>/dev/null | awk '{print $5; exit}')}"
     con="$([ -n "$dev" ] && nmcli -g GENERAL.CONNECTION device show "$dev" 2>/dev/null)"
@@ -68,7 +71,7 @@ if has_ip "$ip" && [ "$(hostname 2>/dev/null)" != "$name.$LAB_DOMAIN" ]; then
   else todo "could not set the host name; run: hostnamectl set-hostname $name.$LAB_DOMAIN"; fi
 fi
 
-# 4. The three machine names in /etc/hosts (in the one-VM lab all three are this VM), as configure-network.sh writes them.
+# 4. The three machine names in /etc/hosts (in the one-VM lab all three are this VM's own address).
 if [ "$role" = single ]; then
   want="$SERVERA_IP  servera.$LAB_DOMAIN servera
 $SERVERA_IP  workstation.$LAB_DOMAIN workstation
@@ -87,7 +90,8 @@ done <<< "$want"
 if [ "$hosts_ok" = no ]; then
   sed -i -E '/[[:space:]](workstation|servera|serverb)([.[:space:]]|$)/d' "$ETC/hosts"
   printf '%s\n' "$want" >> "$ETC/hosts"
-  fixed "the names workstation, servera and serverb point to the lab addresses"
+  if [ "$role" = single ]; then fixed "the names workstation, servera and serverb point to this VM ($ip)"
+  else fixed "the names workstation, servera and serverb point to the lab addresses"; fi
 fi
 
 # 5. SELinux enforcing, now and after a restart.
@@ -117,7 +121,7 @@ if [ -n "$OSLAB_LINK" ] && [ "$(readlink -f /usr/local/bin/oslab 2>/dev/null)" !
   if ln -sf "$OSLAB_LINK" /usr/local/bin/oslab 2>/dev/null; then fixed "oslab command installed"; else todo "could not install the oslab command"; fi
 fi
 
-# 8. The one-VM lab is remembered for oslab (the same line configure-network.sh single writes).
+# 8. The one-VM lab is remembered for oslab (the same line install.sh --single writes).
 if [ "$role" = single ] && ! grep -q '^[^#]*LAB_MODE' "$ETC/oslab.env" 2>/dev/null; then
   printf ': "${LAB_MODE:=single}"  # lab size, set by configure-network.sh\n' >> "$ETC/oslab.env" && fixed "oslab knows this is the one-VM lab"
 fi

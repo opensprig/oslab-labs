@@ -56,10 +56,10 @@ echo "\$ip" >> "$WORK/scanned"
 case "\$ip" in 172.25.250.10) echo "\$ip ssh-ed25519 AAAAkey\$ip" ;; esac
 S
 chmod +x "$WORK/bin/ssh-keyscan"
-LAB_MODE=single run add_lab_ssh_config
+LAB_MODE=single SERVERA_IP=172.25.250.10 run add_lab_ssh_config
 cfg="$(cat "$HOME/.ssh/config")"
 check "config: all names, only servera's address" '[[ "$cfg" == *"Host workstation workstation.lab.example.com 172.25.250.10 servera servera.lab.example.com serverb serverb.lab.example.com"* ]] && [[ "$cfg" != *172.25.250.9* ]] && [[ "$cfg" != *172.25.250.11* ]]'
-out="$(LAB_MODE=single run learn_lab_host_keys)"
+out="$(LAB_MODE=single SERVERA_IP=172.25.250.10 run learn_lab_host_keys)"
 kh="$(cat "$HOME/.ssh/known_hosts")"
 check "only servera's address is scanned" '[ "$(sort -u "$WORK/scanned")" = 172.25.250.10 ]'
 check "one key stored under all three names" '[ "$(grep -c . "$HOME/.ssh/known_hosts")" = 1 ] && ( for n in workstation servera serverb workstation.lab.example.com serverb.lab.example.com 172.25.250.10; do [[ ",${kh%% *}," == *",$n,"* ]] || exit 1; done )'

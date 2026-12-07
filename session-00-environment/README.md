@@ -146,6 +146,9 @@ A laptop with 8 GB of RAM cannot run three VMs. The one-VM lab uses a single VM,
 `oslab` on it, and the names workstation and serverb point to it too. All labs and lab pages stay the same; where a step
 says "on workstation" or "on serverb", do it on servera.
 
+**The one-VM lab does not change the VM's network.** It keeps the address it gets (NAT/DHCP, or one you set yourself),
+and the three names point to that address. Skip step 4 (`configure-network.sh`).
+
 | Setting | servera (one-VM lab) |
 |---|---|
 | Memory | 2 GB (3 GB if your laptop can spare it) |
@@ -155,38 +158,38 @@ says "on workstation" or "on serverb", do it on servera.
 | CD/DVD | RHEL DVD ISO |
 
 1. Create this one VM (step 2, with the settings above).
-2. Install it with the kickstart file for the one-VM lab (step 3). It installs a small system without a desktop, to save
-   memory, plus git and tmux:
+2. Install RHEL, either way:
+   - **With the kickstart file** (step 3). It installs a small system without a desktop, plus git and tmux, and creates
+     `student`:
+     ```
+     inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/kickstart/ks-single.cfg
+     ```
+   - **By hand**: Minimal Install, network on automatic, and a user named **`student`** with **Make this user
+     administrator** ticked. Register the VM with Red Hat (in the installer, or `sudo subscription-manager register`
+     after it), then run `sudo dnf install -y git tmux`.
+3. Log in as `student` (from your laptop's terminal is easiest, see below) and install the labs with `--single`:
    ```
-   inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/kickstart/ks-single.cfg
+   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single
    ```
-3. Log in as `root` (password `redhat`) and set the network with `single` (step 4):
+   It saves `LAB_MODE=single` in `/etc/oslab.env`, downloads the labs, creates your SSH key and offers to run
+   `oslab doctor`. Answer **yes**: doctor names this VM servera, points workstation, servera and serverb to its address
+   in `/etc/hosts`, and sets sudo without a password, SELinux, time sync and `ssh servera` without a password. Then check:
    ```
-   base=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main
-   curl -O $base/session-00-environment/bootstrap/configure-network.sh
-   curl -O $base/lab.env
-   bash configure-network.sh single
+   ~/rhcsa10-labs/session-00-environment/bootstrap/verify-env.sh
    ```
-   The VM becomes servera, the names workstation and serverb point to it, and `/etc/oslab.env` tells oslab that this is
-   the one-VM lab (`LAB_MODE`).
-4. As `student`, clone the labs, prepare and verify (step 5). The prepare script asks for the password once:
-   ```
-   su - student
-   git clone https://github.com/opensprig/rhcsa10-labs
-   cd ~/rhcsa10-labs
-   ./session-00-environment/bootstrap/prepare-workstation.sh
-   ./session-00-environment/bootstrap/verify-env.sh
-   ```
-5. Link the VM to the learning portal, run `oslab doctor` and use `oslab connect` (step 6), all on servera.
-6. Take a snapshot of servera named `clean-install` (step 7).
+4. Link the VM to the learning portal, run `oslab doctor` and use `oslab connect` (step 6), all on servera.
+5. Take a snapshot of servera named `clean-install` (step 7).
 
-**Work from your laptop's own terminal.** The VM's console window cannot paste text. Find the VM's automatic (NAT)
-address with `ip -br a` (the address that is not 172.25.250.10) and log in from your laptop with
-`ssh student@ADDRESS` (Windows 10 and 11: Windows Terminal or PowerShell; Mac and Linux: Terminal). Open two windows:
-`oslab connect` runs in one, and you work in the other. In a single window, `tmux` does the same: Ctrl+B then C opens a
-second window, Ctrl+B then N switches between them.
+**Work from your laptop's own terminal.** The VM's console window cannot paste text. Find the VM's address with
+`ip -br a` and log in from your laptop with `ssh student@ADDRESS` (Windows 10 and 11: Windows Terminal or PowerShell;
+Mac and Linux: Terminal). Open two windows: `oslab connect` runs in one, and you work in the other. In a single window,
+`tmux` does the same: Ctrl+B then C opens a second window, Ctrl+B then N switches between them.
 
 Good to know:
+- `oslab config` shows the address the lab uses (`SERVERA_IP`). If the VM gets a new address later (for example after
+  a restart), run `oslab doctor` again: it points the names to the new one. To pin an address, set
+  `SERVERA_IP=...` in `~/.oslab.env`.
+- A VM set up earlier with `configure-network.sh single` keeps working: when the VM has 172.25.250.10, the lab uses it.
 - Before sessions 15 and 16 add the extra disks to this VM, as the session READMEs say for servera.
 - The console practice in session 17 (rescue and emergency targets) restarts the VM, which stops `oslab connect`.
   Log in again and start it again. The graded lab itself needs no restart.
@@ -194,7 +197,8 @@ Good to know:
   that is fine for practice.
 - In the firewall lab (session 18), the check "The site answers from workstation" runs on servera itself, so it cannot
   show a blocked port. The checks that read the firewall rules still do.
-- `oslab config` shows `LAB_MODE`. To go back to three VMs, run `configure-network.sh servera` on servera instead.
+- To move to the three-VM lab later, follow steps 2 to 6; `configure-network.sh servera` on servera removes the one-VM
+  setting.
 
 ## Mac with Apple silicon (M1 or later)
 These Macs run only ARM (aarch64) systems in a VM, so use:
@@ -227,7 +231,7 @@ example `/dev/nvme0n2`), and in the storage labs use those names where a step sa
 ## Settings reference (lab.env)
 | Setting | Default | Meaning |
 |---|---|---|
-| `LAB_MODE` | `three` | `single` for the one-VM lab (`configure-network.sh single` sets it in `/etc/oslab.env`) |
+| `LAB_MODE` | `three` | `single` for the one-VM lab (`install.sh --single` sets it in `/etc/oslab.env`) |
 | `SUPPORTED_RHEL` | `8 9 10` | RHEL major versions accepted (`any` = no check) |
 | `LAB_OS_IDS` | `rhel` | OS IDs accepted (add `rocky`, `almalinux`, `centos`) |
 | `REQUIRE_SELINUX_ENFORCING` | `yes` | `no` stops SELinux from being a failed check |

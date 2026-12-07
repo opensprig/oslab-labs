@@ -37,7 +37,9 @@ chmod 700 ~/.ssh
 add_lab_ssh_config
 learn_lab_host_keys
 
-if [ "$local_only" = yes ]; then
+if [ "$local_only" = yes ] && [ "${LAB_MODE:-three}" = single ]; then
+  echo "3/3 Skipped: oslab doctor sets up 'ssh servera' on this VM"
+elif [ "$local_only" = yes ]; then
   echo "3/3 Skipped: oslab doctor copies your key to servera and serverb once they are up"
 elif [ "${LAB_MODE:-three}" = single ]; then
   # One-VM lab: workstation, servera and serverb are all this VM.

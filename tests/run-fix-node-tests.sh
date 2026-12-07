@@ -56,11 +56,15 @@ fresh; out="$(run servera)"
 check "says to run configure-network.sh on its console" '[[ "$out" == *"TODO ] servera: this VM does not have its lab address 172.25.250.10"* ]]'
 check "does not rename a VM that may be another one" '[ "$(cat "$S/hostname")" = localhost.localdomain ]'
 
-echo "=== the one-VM lab"
-fresh; out="$(OSLAB_LOCAL=yes run single)"
-check "all three names point to this VM" '[ "$(grep -c "^172.25.250.10 " "$W/etc/hosts")" = 3 ]'
+echo "=== the one-VM lab: the network is not changed"
+fresh; out="$(OSLAB_LOCAL=yes SERVERA_IP=192.168.122.50 WORKSTATION_IP=192.168.122.50 SERVERB_IP=192.168.122.50 run single)"
+check "no address is added" '[ "$(cat "$S/addrs")" = 192.168.122.50 ]'
+check "all three names point to this VM's own address" '[ "$(grep -c "^192.168.122.50 " "$W/etc/hosts")" = 3 ] && [[ "$out" == *"point to this VM (192.168.122.50)"* ]]'
 check "host name servera" '[ "$(cat "$S/hostname")" = servera.lab.example.com ]'
 check "oslab remembers the one-VM lab" 'grep -q "LAB_MODE:=single" "$W/etc/oslab.env"'
+check "nothing about configure-network.sh" '[[ "$out" != *configure-network* ]]'
+fresh; out="$(OSLAB_LOCAL=yes SERVERA_IP=10.9.9.9 run single)"
+check "an address the VM does not have: a TODO, and still no network change" '[[ "$out" == *"TODO ] servera: this VM does not have the address 10.9.9.9"* ]] && [ "$(cat "$S/addrs")" = 192.168.122.50 ]'
 
 echo "=== a sudo rule someone wrote stays"
 fresh; printf 'root ALL=(ALL) ALL\n' > "$W/etc/sudoers.d/root"; out="$(OSLAB_LOCAL=yes run workstation)"

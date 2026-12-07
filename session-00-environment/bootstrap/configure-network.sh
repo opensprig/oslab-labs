@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Give a lab VM its fixed lab address. One network adapter is used for everything:
+# Give a lab VM of the three-VM lab its fixed lab address. One network adapter is used for everything:
 # it keeps its automatic (DHCP/NAT) address for internet access and gets the lab address added.
 # Run as root on each VM after installation:
 #   sudo ./configure-network.sh workstation|servera|serverb [NIC]
-# One-VM lab (laptops with 8 GB of RAM): run it on that VM with "single". The VM becomes servera, the names
-# workstation and serverb point to it too, and LAB_MODE="single" is set in /etc/oslab.env for oslab:
-#   sudo ./configure-network.sh single [NIC]
+# The one-VM lab does not use this script: its network is not changed. As the student user run
+#   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single
 #
 # Nothing is hard-coded. Addresses, domain and network device names come from lab.env
 # (or ~/.oslab.env, /etc/oslab.env, or variables on the command line). Examples:
@@ -34,8 +33,11 @@ case "$vm" in
   workstation) ip="$WORKSTATION_IP" ;;
   servera)     ip="$SERVERA_IP" ;;
   serverb)     ip="$SERVERB_IP" ;;
-  single)      ip="$SERVERA_IP"; name=servera ;;
-  *) echo "Usage: sudo $0 workstation|servera|serverb|single [NIC]" >&2; exit 1 ;;
+  single)
+    echo "The one-VM lab does not change the network. As the student user (not root) run:" >&2
+    echo "  curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single" >&2
+    exit 1 ;;
+  *) echo "Usage: sudo $0 workstation|servera|serverb [NIC]" >&2; exit 1 ;;
 esac
 
 [ "$(id -u)" -eq 0 ] || { echo "Run this script with sudo." >&2; exit 1; }
@@ -59,29 +61,14 @@ hostnamectl set-hostname "${name}.${LAB_DOMAIN}"
 # Name resolution for the three lab machines. Any earlier lines for these names (for example from the
 # kickstart) are replaced so that changed settings take effect.
 sed -i -E '/[[:space:]](workstation|servera|serverb)([.[:space:]]|$)/d' /etc/hosts
-if [ "$vm" = single ]; then
-  # One-VM lab: every lab machine name is this VM.
-  cat >> /etc/hosts <<HOSTS
-${SERVERA_IP}  servera.${LAB_DOMAIN} servera
-${SERVERA_IP}  workstation.${LAB_DOMAIN} workstation
-${SERVERA_IP}  serverb.${LAB_DOMAIN} serverb
-HOSTS
-else
-  cat >> /etc/hosts <<HOSTS
+cat >> /etc/hosts <<HOSTS
 ${WORKSTATION_IP}  workstation.${LAB_DOMAIN} workstation
 ${SERVERA_IP}  servera.${LAB_DOMAIN} servera
 ${SERVERB_IP}  serverb.${LAB_DOMAIN} serverb
 HOSTS
-fi
 
-# Tell oslab which lab this is (only our own line in /etc/oslab.env is changed).
+# This is the three-VM lab: forget an earlier one-VM setting (only that line in /etc/oslab.env is removed).
 mode_mark="# lab size, set by configure-network.sh"
 touch /etc/oslab.env
 sed -i "/${mode_mark}\$/d" /etc/oslab.env
-if [ "$vm" = single ]; then
-  printf ': "${LAB_MODE:=single}"  %s\n' "$mode_mark" >> /etc/oslab.env
-  echo "servera (one-VM lab): lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."
-  echo "The names workstation and serverb point to this VM too. Run oslab here, as ${LAB_USER:-student}."
-else
-  echo "${vm}: lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."
-fi
+echo "${vm}: lab address ${ip}/${LAB_PREFIX} added on ${LAB_NIC} (internet stays automatic)."

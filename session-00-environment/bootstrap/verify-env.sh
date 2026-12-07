@@ -74,7 +74,7 @@ if [ "${LAB_MODE:-three}" = single ]; then
   if [ "$REQUIRE_SELINUX_ENFORCING" = yes ]; then
     chk "SELinux is enforcing" test "$(getenforce)" = Enforcing
   fi
-  chk "This VM has the lab address ${SERVERA_IP}" has_addr "$SERVERA_IP"
+  chk "The lab uses this VM's address ${SERVERA_IP:-(none found)}" has_addr "${SERVERA_IP:-none}"
   for h in workstation servera serverb; do
     chk "The name $h points to this VM" points_here "$h"
   done

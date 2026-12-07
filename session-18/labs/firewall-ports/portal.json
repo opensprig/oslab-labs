@@ -40,7 +40,7 @@
     {
       "id": "test",
       "title": "From workstation, test the site",
-      "details": "One-VM lab: workstation is this same VM, so run curl here. A machine can always reach itself, so this test works even before the firewall rule is added. The grader checks the rule itself, so your grade is still right. To see the firewall block a request, run curl from another machine that can reach 172.25.250.10, for example your own computer, before and after adding the rule.",
+      "details": "One-VM lab: workstation is this same VM, so run curl here. A machine can always reach itself, so this test works even before the firewall rule is added. The grader checks the rule itself, so your grade is still right. To see the firewall block a request, run curl from another machine, for example your own computer, to this VM's address (ip -br a) on port 8082, before and after adding the rule.",
       "hint": "Use curl with servera's address.",
       "solution": "curl http://servera.lab.example.com:8082"
     },

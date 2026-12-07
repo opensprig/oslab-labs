@@ -3,7 +3,8 @@
 # again. Sourced by bin/oslab after lib/common.sh (settings, `on`, `single_vm`, `lab_ip`).
 #
 # What it fixes, and only where it is wrong (session-00-environment/bootstrap/fix-node.sh does the work on each VM):
-#   sudo without a password for the lab user, the lab address (on this VM), host names, the three machine names in
+#   sudo without a password for the lab user, the lab address (on this VM; never in the one-VM lab, whose network is
+#   not changed), host names, the three machine names in
 #   /etc/hosts, SELinux enforcing, chronyd, the oslab command; from here also SSH key login to servera and serverb
 #   (including a host key that changed because a VM was reinstalled). Passwords are asked for only when needed:
 #   the lab user's for sudo (or root's when the user cannot use sudo), once per VM.
@@ -25,12 +26,17 @@ doctor_check() {
 
 # doctor_offer : explain what fixing does and ask; yes is the default.
 doctor_offer() {
-  local where="this VM, servera and serverb" ans
-  single_vm && where="this VM"
+  local ans
   echo
-  echo "oslab can fix most of these on $where: sudo without a password, the machine names and"
-  echo "lab address, SSH keys, SELinux (enforcing) and time sync. It changes only what is wrong, and may ask"
-  echo "for the $LAB_USER password (or root's) once per VM."
+  if single_vm; then
+    echo "oslab can fix most of these on this VM: sudo without a password, the machine names, SSH keys,"
+    echo "SELinux (enforcing) and time sync. The network is not changed. It changes only what is wrong, and"
+    echo "may ask for the $LAB_USER password (or root's) once."
+  else
+    echo "oslab can fix most of these on this VM, servera and serverb: sudo without a password, the machine names"
+    echo "and lab address, SSH keys, SELinux (enforcing) and time sync. It changes only what is wrong, and may ask"
+    echo "for the $LAB_USER password (or root's) once per VM."
+  fi
   echo
   echo "These lines go in /etc/hosts on each VM (any older lines for these names are replaced):"
   hosts_plan
@@ -121,7 +127,8 @@ reach() {
       key_ok "$h" && return 0 ;;
   esac
   if ! ping -c1 -W2 "$t" >/dev/null 2>&1 && ! timeout 5 bash -c "</dev/tcp/$t/22" 2>/dev/null; then
-    doctor_todo "$h does not answer at $t. On its console, log in as root and run: bash configure-network.sh $h"
+    if single_vm; then doctor_todo "this VM does not answer SSH at $t: run  sudo systemctl enable --now sshd"
+    else doctor_todo "$h does not answer at $t. On its console, log in as root and run: bash configure-network.sh $h"; fi
     return 1
   fi
   if [ ! -t 0 ]; then
