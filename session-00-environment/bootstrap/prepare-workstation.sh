@@ -5,7 +5,12 @@
 # makes the first SSH login prompt-free. You type the lab user's password twice.
 # In the one-VM lab (LAB_MODE=single) run it on servera: the key is copied to servera itself, so
 # `ssh servera` (or serverb, workstation) in a lab step works without a password. You type it once.
+#   --local   do only the steps on this VM (the oslab command, the SSH key and config); `oslab doctor` copies the
+#             key to servera and serverb later, once they are up. install.sh uses this.
 set -euo pipefail
+
+local_only=no
+[ "${1:-}" = "--local" ] && local_only=yes
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as the student user, not as root." >&2
@@ -18,7 +23,8 @@ export OSLAB_ROOT="$repo"
 . "$repo/lib/env.sh"
 
 echo "1/3 Installing the oslab command"
-sudo ln -sf "$repo/bin/oslab" /usr/local/bin/oslab
+if [ -w "${OSLAB_BIN_DIR:-/usr/local/bin}" ]; then ln -sf "$repo/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"
+else sudo ln -sf "$repo/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"; fi
 
 echo "2/3 Creating an SSH key if you do not have one"
 mkdir -p ~/.ssh
@@ -34,7 +40,9 @@ CFG
   chmod 600 ~/.ssh/config
 fi
 
-if [ "${LAB_MODE:-three}" = single ]; then
+if [ "$local_only" = yes ]; then
+  echo "3/3 Skipped: oslab doctor copies your key to servera and serverb once they are up"
+elif [ "${LAB_MODE:-three}" = single ]; then
   # One-VM lab: workstation, servera and serverb are all this VM.
   echo "3/3 Copying your key to this VM, so 'ssh servera' works in lab steps (password: the lab user password)"
   ssh-copy-id -o StrictHostKeyChecking=accept-new "${LAB_USER}@servera"
@@ -46,4 +54,5 @@ else
 fi
 
 echo
-echo "Done. Next: run ./session-00-environment/bootstrap/verify-env.sh"
+if [ "$local_only" = yes ]; then echo "Done. Next: run oslab doctor"
+else echo "Done. Next: run ./session-00-environment/bootstrap/verify-env.sh"; fi

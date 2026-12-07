@@ -50,7 +50,7 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.5.1 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.6.0 ]'
 touch "$WORK/closed"
 out="$(oslab grade files-review 2>&1)"
 check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'

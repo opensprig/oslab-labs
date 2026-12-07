@@ -77,11 +77,12 @@ All settings (addresses, domain, network device names, user, supported RHEL vers
 
 The script finds your network adapter by itself; if you have more than one, check the name with `ip link` and set `LAB_NIC`. Show the settings in use on workstation with `oslab config`.
 
-On workstation, also clone the labs for the next step (git is installed by the kickstart):
+On workstation, download the labs as `student` (git is installed by the kickstart). The installer downloads them to `~/rhcsa10-labs` (or updates them), links the `oslab` command and creates your SSH key, so the next step is not needed:
 ```
 su - student
-git clone https://github.com/opensprig/rhcsa10-labs
+curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash
 ```
+It then offers to run `oslab doctor`, which writes the three machine names into `/etc/hosts` on every VM (showing the lines first), copies your SSH key to servera and serverb, and fixes the rest. If a VM only has its automatic address, doctor asks for it and adds the lab address there. Prefer to do it by hand? `git clone https://github.com/opensprig/rhcsa10-labs`, then step 5.
 
 ## 5. Prepare workstation and verify
 Still logged in as `student` on workstation:
