@@ -71,6 +71,13 @@ def check_lab(lab_dir):
         for field, limit in (("details", 6000), ("hint", 1000), ("solution", 1500)):
             if field in s and not text(s[field], 0, limit):
                 problems.append(where + ": %s must be text of at most %d characters" % (field, limit))
+        if s.get("kind", "task") == "task" and isinstance(s.get("solution"), str):
+            # The portal shows every other solution line as a command to copy and run: notes start with #,
+            # keys typed inside an editor with > (same rule as solutionWarnings in the portal).
+            for line in s["solution"].split("\n"):
+                line = line.strip()
+                if re.match(r"^[A-Z][a-z]+ (the|to|a|an|this|each|it)\b", line) or re.match(r"^\((or|e\.g\.|optional|see)\b", line, re.I) or re.match(r"^[a-z]+(:[A-Za-z]+){3,}$", line):
+                    problems.append(where + ": solution line %r is not a command; start it with # (note) or > (keys in an editor)" % line)
         if s.get("kind") == "question":
             opts = s.get("options")
             ok = isinstance(opts, list) and 2 <= len(opts) <= 6 and all(text(o.strip() if isinstance(o, str) else o, 1, 200) for o in opts)

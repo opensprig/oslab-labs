@@ -52,7 +52,7 @@
       "id": "opsuser-file",
       "title": "Create /etc/sudoers.d/opsuser with visudo",
       "hint": "Use visudo -f so the syntax is checked. Rule format: user host=(runas) command.",
-      "solution": "sudo visudo -f /etc/sudoers.d/opsuser\n\nopsuser ALL=(root) /usr/bin/systemctl status sshd"
+      "solution": "sudo visudo -f /etc/sudoers.d/opsuser\n# In the editor that opens, add this line, then save and quit:\n> opsuser ALL=(root) /usr/bin/systemctl status sshd"
     },
     {
       "id": "opsuser-test",

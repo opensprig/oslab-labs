@@ -34,7 +34,9 @@ own scripts from your copy of the labs. Nothing connects into your laptop. Ctrl+
 ## For instructors: lab pages in the learning portal
 Each lab folder has a `portal.json`: the text of its lab page in the learning portal (title, introduction, snapshot
 reminder, and steps with hints and solutions). Step ids are the names `grade.sh` gives in its `task ID` lines, so each
-check ticks its own step on the page. After changing a page:
+check ticks its own step on the page. In a hands-on step's solution every line is shown as a command that learners
+copy and run, so start a note with `#` (shown, not copied) and keys typed inside an editor such as vim with `>`; a
+here-document (`<<'EOF'` … `EOF`) is copied as one command. After changing a page:
 ```
 python3 tests/check-portal.py     # portal rules, every task ID exists, SNAPSHOT matches
 python3 tools/portal-index.py     # only after adding, renaming or moving a lab

@@ -16,55 +16,55 @@
       "id": "port",
       "title": "Change port=8080 to port=9090",
       "hint": "Vim starts in normal mode. Search with / then change the word with cw, or use :s.",
-      "solution": "/8080  Enter  cw  9090  Esc\n(or  :%s/port=8080/port=9090/ )"
+      "solution": "# In vim: search for 8080, change the word to 9090, leave insert mode\n> /8080  Enter  cw  9090  Esc\n# Or with one substitute command:\n> :%s/port=8080/port=9090/"
     },
     {
       "id": "mode",
       "title": "Change mode=testing to mode=production with a substitute command",
       "hint": "Use the substitute command on the current line: :s/old/new/.",
-      "solution": ":s/testing/production/"
+      "solution": "# In vim, on the mode line:\n> :s/testing/production/"
     },
     {
       "id": "demo",
       "title": "Replace every demo with shop in one command",
       "hint": "Add % before s to run the substitute on every line, and g for every match.",
-      "solution": ":%s/demo/shop/g"
+      "solution": "# In vim, for every line of the file:\n> :%s/demo/shop/g"
     },
     {
       "id": "debug",
       "title": "Delete the line debug=true",
       "hint": "Move to the line, then delete the whole line with two letters.",
-      "solution": "/debug  Enter  dd"
+      "solution": "# In vim: find the debug line and delete it\n> /debug  Enter  dd"
     },
     {
       "id": "owner",
       "title": "Change owner=nobody to owner=student",
       "hint": "Search for the line, then use :s to substitute the value.",
-      "solution": "/owner  Enter\n:s/nobody/student/"
+      "solution": "# In vim: find the owner line, then replace nobody on it\n> /owner  Enter\n> :s/nobody/student/"
     },
     {
       "id": "review",
       "title": "Add a last line: # reviewed by student",
       "hint": "G jumps to the last line. o opens a new line below and enters insert mode.",
-      "solution": "G  o  # reviewed by student  Esc"
+      "solution": "# In vim: go to the last line, open a new line below, type the comment, leave insert mode\n> G  o  # reviewed by student  Esc"
     },
     {
       "id": "save",
       "title": "Save and quit",
       "hint": "Write and quit from command mode.",
-      "solution": ":wq"
+      "solution": "# In vim: save and quit\n> :wq"
     },
     {
       "id": "todo",
       "title": "Create ~/vimlab/todo.txt with buy milk, call mom, learn vim",
       "hint": "Press i to insert, type the lines, Esc, then save.",
-      "solution": "vim ~/vimlab/todo.txt\ni  (type the 3 lines)  Esc  :wq"
+      "solution": "vim ~/vimlab/todo.txt\n# In vim: press i, type the three lines, then Esc and save\n> i  (type the 3 lines)  Esc  :wq"
     },
     {
       "id": "copyline",
       "title": "Copy the line learn vim so it appears twice",
       "hint": "yy copies a line, p pastes it below.",
-      "solution": "Move to the line learn vim\nyy  p  :wq"
+      "solution": "# In vim: move to the line \"learn vim\", copy it, paste it below, save\n> yy  p  :wq"
     },
     {
       "id": "grade",
