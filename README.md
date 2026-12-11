@@ -36,7 +36,10 @@ Each lab folder has a `portal.json`: the text of its lab page in the learning po
 reminder, and steps with hints and solutions). Step ids are the names `grade.sh` gives in its `task ID` lines, so each
 check ticks its own step on the page. In a hands-on step's solution every line is shown as a command that learners
 copy and run, so start a note with `#` (shown, not copied) and keys typed inside an editor such as vim with `>`; a
-here-document (`<<'EOF'` … `EOF`) is copied as one command. After changing a page:
+here-document (`<<'EOF'` … `EOF`) is copied as one command. A step may also have `expected` (shown as "When it's done"),
+`points` (0–100; default 1, info steps 0) and `optional: true` (not needed to complete the lab; a step that `grade.sh`
+grades cannot be optional). The portal keeps points, optional and expected set in its editor when a step here leaves
+them out. After changing a page:
 ```
 python3 tests/check-portal.py     # portal rules, every task ID exists, SNAPSHOT matches
 python3 tools/portal-index.py     # only after adding, renaming or moving a lab

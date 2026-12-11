@@ -16,7 +16,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ID_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 KINDS = {"task", "question", "info"}
-STEP_KEYS = {"id", "kind", "title", "details", "hint", "solution", "options", "answer"}
+STEP_KEYS = {"id", "kind", "title", "details", "hint", "solution", "options", "answer", "expected", "points", "optional"}
 problems = []
 
 
@@ -53,6 +53,12 @@ def check_lab(lab_dir):
     steps = doc.get("steps")
     if not isinstance(steps, list) or not 1 <= len(steps) <= 30:
         return bad(path, "steps must be a list of 1 to 30 steps")
+    grade_tags = set()
+    if os.path.isfile(os.path.join(lab_dir, "grade.sh")):
+        for line in open(os.path.join(lab_dir, "grade.sh"), encoding="utf-8"):
+            m = re.match(r"^\s*task\s+(.+?)\s*$", line)
+            if m:
+                grade_tags.update(m.group(1).split())
     ids = []
     for i, s in enumerate(steps, 1):
         where = "%s step %d" % (os.path.relpath(path, ROOT), i)
@@ -71,6 +77,14 @@ def check_lab(lab_dir):
         for field, limit in (("details", 6000), ("hint", 1000), ("solution", 1500)):
             if field in s and not text(s[field], 0, limit):
                 problems.append(where + ": %s must be text of at most %d characters" % (field, limit))
+        if "expected" in s and not text(s["expected"], 0, 1000):
+            problems.append(where + ": expected must be text of at most 1000 characters")
+        if "points" in s and (not isinstance(s["points"], int) or isinstance(s["points"], bool) or not 0 <= s["points"] <= 100):
+            problems.append(where + ": points must be a whole number from 0 to 100")
+        if "optional" in s and not isinstance(s["optional"], bool):
+            problems.append(where + ": optional must be true or false")
+        if s.get("optional") is True and s.get("id") in grade_tags:
+            problems.append(where + ": a step graded by grade.sh (task %s) cannot be optional" % s.get("id"))
         if s.get("kind", "task") == "task" and isinstance(s.get("solution"), str):
             # The portal shows every other solution line as a command to copy and run: notes start with #,
             # keys typed inside an editor with > (same rule as solutionWarnings in the portal).
