@@ -38,7 +38,8 @@ check ticks its own step on the page. In a hands-on step's solution every line i
 copy and run, so start a note with `#` (shown, not copied) and keys typed inside an editor such as vim with `>`; a
 here-document (`<<'EOF'` … `EOF`) is copied as one command. A step may also have `expected` (shown as "When it's done"),
 `points` (0–100; default 1, info steps 0) and `optional: true` (not needed to complete the lab; a step that `grade.sh`
-grades cannot be optional). The portal keeps points, optional and expected set in its editor when a step here leaves
+grades cannot be optional). A step with `"kind": "answer"` asks for a short written answer that an instructor grades in
+the portal (its `solution` is the model answer, shown to the learner only after acceptance). The portal keeps points, optional and expected set in its editor when a step here leaves
 them out. After changing a page:
 ```
 python3 tests/check-portal.py     # portal rules, every task ID exists, SNAPSHOT matches

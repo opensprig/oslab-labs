@@ -15,7 +15,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ID_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
-KINDS = {"task", "question", "info"}
+KINDS = {"task", "question", "answer", "info"}
 STEP_KEYS = {"id", "kind", "title", "details", "hint", "solution", "options", "answer", "expected", "points", "optional"}
 problems = []
 
@@ -71,7 +71,7 @@ def check_lab(lab_dir):
             problems.append(where + ": id must be 1 to 40 lowercase letters, digits, - or _")
         ids.append(s.get("id"))
         if s.get("kind", "task") not in KINDS:
-            problems.append(where + ": kind must be task, question or info")
+            problems.append(where + ": kind must be task, question, answer or info")
         if not text(s.get("title"), 1, 160):
             problems.append(where + ": title needs 1 to 160 characters")
         for field, limit in (("details", 6000), ("hint", 1000), ("solution", 1500)):
