@@ -46,7 +46,7 @@
       "id": "fields",
       "title": "Name the seven fields of the maria line in /etc/passwd",
       "hint": "Seven fields separated by colons. Read them left to right.",
-      "solution": "grep -E '^(maria|svc-backup|tom):' /etc/passwd\n# Each line reads (not a command):\n> name:x:UID:GID:comment:home:shell\n# user name : password placeholder (x) : UID : GID : comment : home directory : login shell"
+      "solution": "grep -E '^(maria|svc-backup|tom):' /etc/passwd\n# Read each line as seven fields (this line is not a command): name:x:UID:GID:comment:home:shell\n# user name, password placeholder (x), UID, primary group ID, comment, home directory, login shell"
     },
     {
       "id": "grade",
