@@ -17,8 +17,8 @@ check_sudo_on 'bob keeps his own primary group' servera "$V"'[ "$(id -gn bob)" =
 task dave
 check_sudo_on 'dave is a member of ops' servera "$V"'id -nG dave | tr " " "\n" | grep -qx ops'
 task passwords
-check_sudo_on 'alice has a password set' servera "$V"'passwd -S alice | awk "{print \$2}" | grep -qx PS'
-check_sudo_on 'bob has a password set' servera "$V"'passwd -S bob | awk "{print \$2}" | grep -qx PS'
+check_sudo_on 'alice has a password set' servera "$V"'getent shadow alice | cut -d: -f2 | grep -q "^[$]"'
+check_sudo_on 'bob has a password set' servera "$V"'getent shadow bob | cut -d: -f2 | grep -q "^[$]"'
 task max
 check_sudo_on 'alice maximum age is 90 days' servera "$V"'[ "$(getent shadow alice | cut -d: -f5)" = 90 ]'
 check_sudo_on 'alice warning is 7 days' servera "$V"'[ "$(getent shadow alice | cut -d: -f6)" = 7 ]'
