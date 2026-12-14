@@ -25,7 +25,9 @@ check_sudo_on 'alice warning is 7 days' servera "$V"'[ "$(getent shadow alice | 
 task force
 check_sudo_on 'bob must change password at next login' servera "$V"'[ "$(getent shadow bob | cut -d: -f3)" = 0 ]'
 task expire
-check_sudo_on 'dave account expires 2030-01-01' servera "$V"'[ "$(getent shadow dave | cut -d: -f8)" = 21915 ]'
+# chage -E stores the date as days since 1970. Depending on its version and the VM's time zone, 2030-01-01 is stored
+# as 21915 or, east of UTC, as 21914 (the day before at midnight UTC). Both mean 2030-01-01.
+check_sudo_on 'dave account expires 2030-01-01' servera "$V"'d="$(getent shadow dave | cut -d: -f8)"; [ "$d" = 21915 ] || [ "$d" = 21914 ]'
 task delete
 check_sudo_on 'group temp-team is removed' servera "$V"'! getent group temp-team'
 
