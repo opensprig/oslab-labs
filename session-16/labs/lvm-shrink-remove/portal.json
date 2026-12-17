@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "lvm-shrink-remove",
+  "title": "Shrink, Rename and Remove Logical Volumes",
+  "instructions": "Build a small LVM setup on the second disk with an ext4 volume, shrink the volume together with its file system, rename another volume and review the result. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start lvm-shrink-remove` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis lab uses the **second empty disk**, normally `/dev/sdc` (setting `LAB_DISK2`). Setup erased it. Run `oslab finish` for any other storage lab first. XFS cannot be shrunk, which is why this lab uses ext4.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start lvm-shrink-remove\nssh servera"
+    },
+    {
+      "id": "vg",
+      "title": "Create the volume group vgtmp on /dev/sdc",
+      "details": "LVM has three layers. A **physical volume** (PV) is a disk or partition prepared for LVM. A **volume group** (VG) pools one or more PVs. **Logical volumes** (LVs) are cut from the pool and used like disks.\n\nCreate the PV with `pvcreate /dev/sdc`, then the VG with `vgcreate vgtmp /dev/sdc`. Use `sudo`, and check with `vgs`.",
+      "hint": "pvcreate, then vgcreate",
+      "solution": "sudo pvcreate /dev/sdc\nsudo vgcreate vgtmp /dev/sdc\nsudo vgs"
+    },
+    {
+      "id": "lvs",
+      "title": "Create the logical volumes lvdata (400 MiB) and lvold (100 MiB)",
+      "details": "`lvcreate -n NAME -L SIZE VG` creates a logical volume. Create `lvdata` with **400 MiB** and `lvold` with **100 MiB** in `vgtmp`. The size suffix `M` means MiB. Check with `sudo lvs`.",
+      "hint": "lvcreate -n NAME -L SIZE VG",
+      "solution": "sudo lvcreate -n lvdata -L 400M vgtmp\nsudo lvcreate -n lvold -L 100M vgtmp\nsudo lvs vgtmp"
+    },
+    {
+      "id": "fs",
+      "title": "Create an ext4 file system on lvdata and mount it on /lvtmp",
+      "details": "A logical volume is a block device at `/dev/vgtmp/lvdata`. Format it with `mkfs.ext4`, create the mount point `/lvtmp` and mount it there (a normal mount is enough, no `/etc/fstab` entry is needed here).",
+      "hint": "mkfs.ext4 /dev/VG/LV",
+      "solution": "sudo mkfs.ext4 /dev/vgtmp/lvdata\nsudo mkdir /lvtmp\nsudo mount /dev/vgtmp/lvdata /lvtmp\ndf -hT /lvtmp"
+    },
+    {
+      "id": "shrink",
+      "title": "Shrink lvdata to 250 MiB together with its file system",
+      "details": "Shrinking is risky: the file system must be made smaller **before** the volume. `lvreduce -r -L 250M vgtmp/lvdata` does both in the right order (`-r` calls the file system resize tool, which unmounts and remounts the volume for ext4). Without `-r` you could cut off data.\n\n`lvreduce` warns that data may be lost and asks you to confirm: answer `y`. Then check with `sudo lvs` and `df -h /lvtmp`.",
+      "hint": "lvreduce -r -L SIZE VG/LV",
+      "solution": "sudo lvreduce -r -L 250M vgtmp/lvdata\nsudo lvs vgtmp\ndf -h /lvtmp"
+    },
+    {
+      "id": "rename",
+      "title": "Rename lvold to lvarchive",
+      "details": "`lvrename VG OLDNAME NEWNAME` changes the name of a logical volume without touching its data. The device path changes from `/dev/vgtmp/lvold` to `/dev/vgtmp/lvarchive`.",
+      "hint": "lvrename VG OLD NEW",
+      "solution": "sudo lvrename vgtmp lvold lvarchive\nsudo lvs vgtmp"
+    },
+    {
+      "id": "review",
+      "title": "Save the logical volume list in ~/lvs.txt",
+      "details": "Save the output of `sudo lvs vgtmp` in `/home/student/lvs.txt` (also written `~/lvs.txt`). It shows each volume with its size, so you can see the effect of the shrink.",
+      "hint": "sudo lvs vgtmp > ~/lvs.txt",
+      "solution": "sudo lvs vgtmp > ~/lvs.txt\ncat ~/lvs.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade lvm-shrink-remove` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish lvm-shrink-remove` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade lvm-shrink-remove"
+    }
+  ]
+}

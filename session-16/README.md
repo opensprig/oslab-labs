@@ -4,9 +4,13 @@ Topics: physical volumes, volume groups, logical volumes and extending storage o
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `lvm-storage` | graded | servera |
+| `lvm-shrink-remove` | guided | servera |
+| `lvm-swap` | guided | servera |
 
 ```
 oslab start lvm-storage

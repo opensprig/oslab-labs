@@ -4,9 +4,13 @@ Topics: disk partitioning, XFS file systems, persistent mounts and swap space. O
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `basic-storage` | graded | servera |
+| `partition-ext4` | guided | servera |
+| `swap-file` | guided | servera |
 
 ```
 oslab start basic-storage

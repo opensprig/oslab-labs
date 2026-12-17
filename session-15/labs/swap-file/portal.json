@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "swap-file",
+  "title": "Create and Manage Swap Space on a File",
+  "instructions": "Create a swap file, set safe permissions, format it as swap, activate it with a priority, make it permanent and read the swap status. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start swap-file` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup removed any earlier `/swapfile` from this lab. Swap on a file is useful when you cannot change the partitions.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start swap-file\nssh servera"
+    },
+    {
+      "id": "create",
+      "title": "Create the file /swapfile of 256 MiB",
+      "details": "Swap space needs a file with real disk blocks. `dd` copies bytes from one place to another: `dd if=/dev/zero of=/swapfile bs=1M count=256` writes 256 blocks of 1 MiB filled with zeros. (`fallocate` is faster, but on some file systems the blocks are not fully allocated, so `dd` is the safe choice.)\n\nUse `sudo`. Check the size with `ls -lh /swapfile`.",
+      "hint": "dd if=/dev/zero of=/swapfile bs=1M count=256",
+      "solution": "sudo dd if=/dev/zero of=/swapfile bs=1M count=256 status=progress\nls -lh /swapfile"
+    },
+    {
+      "id": "secure",
+      "title": "Set the permissions of /swapfile to 600 and make it swap",
+      "details": "Swap can hold passwords and other secrets from memory, so only root may read it. Set the mode to `600`. Then write the swap signature with `mkswap /swapfile`. Systems refuse to use a swap file that other users can read.",
+      "hint": "chmod 600, then mkswap",
+      "solution": "sudo chmod 600 /swapfile\nsudo mkswap /swapfile"
+    },
+    {
+      "id": "on",
+      "title": "Activate /swapfile with priority 10",
+      "details": "`swapon /swapfile` activates it. When there are several swap areas, the one with the **higher priority number** is used first; the option `-p 10` sets it. Check with `swapon --show` and `free -m`.",
+      "hint": "swapon -p 10 /swapfile",
+      "solution": "sudo swapon -p 10 /swapfile\nswapon --show"
+    },
+    {
+      "id": "fstab",
+      "title": "Make it permanent in /etc/fstab",
+      "details": "A swap area activated by hand is gone after a reboot. Add this line to `/etc/fstab`, with the same priority:\n\n`/swapfile  none  swap  defaults,pri=10  0 0`\n\nThere is no mount point (`none`), and the type is `swap`. Run `sudo systemctl daemon-reload` afterwards.",
+      "hint": "echo LINE | sudo tee -a /etc/fstab",
+      "solution": "echo '/swapfile  none  swap  defaults,pri=10  0 0' | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload"
+    },
+    {
+      "id": "save",
+      "title": "Save the swap status in ~/swap.txt",
+      "details": "Save the output of `swapon --show` followed by `free -m` in `/home/student/swap.txt` (also written `~/swap.txt`). The first shows each swap area with its size and use, and the second shows the totals.",
+      "hint": "swapon --show; free -m",
+      "solution": "(swapon --show; free -m) > ~/swap.txt\ncat ~/swap.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade swap-file` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish swap-file` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade swap-file"
+    }
+  ]
+}

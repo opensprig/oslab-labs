@@ -4,9 +4,13 @@ Topics: NFS exports, mounting NFS shares, autofs maps. Original labs written for
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `nfs-autofs` | graded | servera |
+| `nfs-persistent` | guided | servera |
+| `autofs-wildcard` | guided | servera |
 
 ```
 oslab start nfs-autofs

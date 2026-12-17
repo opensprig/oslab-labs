@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "firewalld-zones",
+  "title": "Create a firewalld Zone with Services, Ports and a Source",
+  "instructions": "Create a new firewalld zone, add services and a port to it, bind a network source to it and read the result. All changes are permanent and the zone is not used by the real network interface, so connections to servera are not affected. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start firewalld-zones` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed and started `firewalld` and removed an earlier zone `labzone`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start firewalld-zones\nssh servera"
+    },
+    {
+      "id": "zone",
+      "title": "Create the permanent zone labzone and reload",
+      "details": "A firewalld **zone** is a set of rules for one level of trust. A connection belongs to one zone, chosen by its network interface or by its **source address**. The commands use `--permanent` to store the change on disk. A new permanent zone is not usable until you **reload**.\n\nCreate `labzone` with `sudo firewall-cmd --permanent --new-zone=labzone` and run `sudo firewall-cmd --reload`.",
+      "hint": "firewall-cmd --permanent --new-zone=NAME; --reload",
+      "solution": "sudo firewall-cmd --permanent --new-zone=labzone\nsudo firewall-cmd --reload\nfirewall-cmd --get-zones"
+    },
+    {
+      "id": "services",
+      "title": "Allow the services http and https in labzone permanently",
+      "details": "A **service** is a named list of ports and protocols. Add two services to `labzone` with `--zone=labzone --add-service=...`, and use `--permanent`. To save typing you can repeat the option twice in the same command.\n\nA permanent change does not affect the running firewall until the next reload (the last task).",
+      "hint": "--permanent --zone=labzone --add-service=NAME",
+      "solution": "sudo firewall-cmd --permanent --zone=labzone --add-service=http --add-service=https\nsudo firewall-cmd --permanent --zone=labzone --list-services"
+    },
+    {
+      "id": "port",
+      "title": "Allow the port 9090/tcp in labzone permanently",
+      "details": "When no service fits, open a **port** with `--add-port=PORT/PROTOCOL`. Add `9090/tcp` to `labzone` permanently.",
+      "hint": "--permanent --zone=labzone --add-port=9090/tcp",
+      "solution": "sudo firewall-cmd --permanent --zone=labzone --add-port=9090/tcp\nsudo firewall-cmd --permanent --zone=labzone --list-ports"
+    },
+    {
+      "id": "source",
+      "title": "Bind the source 10.99.0.0/24 to labzone",
+      "details": "A **source** assigns traffic from an address range to a zone, whichever interface it arrives on. Add `10.99.0.0/24` to `labzone` permanently with `--add-source`. Traffic from that range then gets the rules of `labzone` instead of those of the default zone.",
+      "hint": "--permanent --zone=labzone --add-source=NETWORK",
+      "solution": "sudo firewall-cmd --permanent --zone=labzone --add-source=10.99.0.0/24\nsudo firewall-cmd --permanent --zone=labzone --list-sources"
+    },
+    {
+      "id": "reload",
+      "title": "Reload the firewall and save the zone in ~/labzone.txt",
+      "details": "`sudo firewall-cmd --reload` loads the permanent configuration into the running firewall. Afterwards `firewall-cmd --zone=labzone --list-all` shows the **running** zone: its services, ports and sources.\n\nSave that output in `/home/student/labzone.txt` (also written `~/labzone.txt`).",
+      "hint": "firewall-cmd --reload; --zone=labzone --list-all",
+      "solution": "sudo firewall-cmd --reload\nfirewall-cmd --zone=labzone --list-all | tee ~/labzone.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade firewalld-zones` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish firewalld-zones` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade firewalld-zones"
+    }
+  ]
+}

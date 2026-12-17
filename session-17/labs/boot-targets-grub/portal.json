@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "boot-targets-grub",
+  "title": "Inspect Boot Targets and Change the GRUB Menu Timeout",
+  "instructions": "Read the default target and the list of targets, look at what a target depends on, change the GRUB menu timeout and regenerate the configuration, and read the default kernel entry. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": true,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Take a snapshot, start the lab and log in to servera",
+      "details": "**This lab changes disks or boot settings. Take a snapshot of servera in your virtualization software before you start**, so you can go back if something goes wrong.\n\nEvery lab begins on **workstation**. Start the lab by using the command `oslab start boot-targets-grub` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis lab changes the boot loader configuration, so take a snapshot first. Setup saved a copy of `/etc/default/grub` and the lab restores it when you finish.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start boot-targets-grub\nssh servera"
+    },
+    {
+      "id": "default",
+      "title": "Save the default target in ~/default-target.txt",
+      "details": "A **target** is a group of units that stands for a state of the system. `multi-user.target` is a text login with networking, and `graphical.target` adds a graphical login. `systemctl get-default` prints the target used at boot.\n\nSave the output in `/home/student/default-target.txt` (also written `~/default-target.txt`).",
+      "hint": "systemctl get-default",
+      "solution": "systemctl get-default > ~/default-target.txt\ncat ~/default-target.txt"
+    },
+    {
+      "id": "targets",
+      "title": "Save the list of loaded targets in ~/targets.txt",
+      "details": "`systemctl list-units --type=target` shows the targets that are loaded and active. Add `--no-pager` to get plain text. Save the output in `/home/student/targets.txt` (also written `~/targets.txt`).",
+      "hint": "systemctl list-units --type=target --no-pager",
+      "solution": "systemctl list-units --type=target --no-pager > ~/targets.txt\ncat ~/targets.txt"
+    },
+    {
+      "id": "deps",
+      "title": "Save the first 20 dependencies of multi-user.target in ~/deps.txt",
+      "details": "A target pulls in other units with its dependencies. `systemctl list-dependencies multi-user.target` shows them as a tree. Save the **first 20 lines** (use `head -n 20`) in `/home/student/deps.txt` (also written `~/deps.txt`).",
+      "hint": "systemctl list-dependencies TARGET | head -n 20",
+      "solution": "systemctl list-dependencies multi-user.target --no-pager | head -n 20 > ~/deps.txt\ncat ~/deps.txt"
+    },
+    {
+      "id": "grub",
+      "title": "Set GRUB_TIMEOUT=10 and regenerate the GRUB configuration",
+      "details": "The boot menu waits `GRUB_TIMEOUT` seconds before it starts the default entry. The setting is in `/etc/default/grub`, but that file is only a **source**: the boot loader reads `/boot/grub2/grub.cfg`, which `grub2-mkconfig` creates from it.\n\nSet `GRUB_TIMEOUT=10` (change the line if it exists), then run `sudo grub2-mkconfig -o /boot/grub2/grub.cfg`. Take care to type the output file correctly.",
+      "hint": "sed the line, then grub2-mkconfig -o /boot/grub2/grub.cfg",
+      "solution": "sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=10/' /etc/default/grub\ngrep GRUB_TIMEOUT /etc/default/grub\nsudo grub2-mkconfig -o /boot/grub2/grub.cfg"
+    },
+    {
+      "id": "grubby",
+      "title": "Save the default boot entry in ~/grubby.txt",
+      "details": "`grubby` reads and changes the boot entries. `sudo grubby --info=DEFAULT` prints the entry that boots by default: the kernel file, the root device and the kernel arguments. Save the output in `/home/student/grubby.txt` (also written `~/grubby.txt`).",
+      "hint": "grubby --info=DEFAULT",
+      "solution": "sudo grubby --info=DEFAULT > ~/grubby.txt\ncat ~/grubby.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade boot-targets-grub` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish boot-targets-grub` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade boot-targets-grub"
+    }
+  ]
+}

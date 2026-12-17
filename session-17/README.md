@@ -4,9 +4,13 @@ Topics: boot sequence, GRUB, kernel arguments, systemd targets and boot repair. 
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `boot-target` | graded | servera |
+| `boot-targets-grub` | guided | servera |
+| `boot-analysis` | guided | servera |
 
 ```
 oslab start boot-target

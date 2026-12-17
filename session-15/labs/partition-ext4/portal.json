@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "partition-ext4",
+  "title": "Create a Partition and an ext4 File System with a Label",
+  "instructions": "Partition the second lab disk with parted, create an ext4 file system with a label, mount it permanently by label, read the usage and check the file system. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start partition-ext4` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis lab uses the **second empty disk** of servera, normally `/dev/sdc` (the setting `LAB_DISK2` can change it). Setup erased it. If you did the storage labs before, run their `oslab finish` first.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start partition-ext4\nssh servera"
+    },
+    {
+      "id": "part",
+      "title": "Create a GPT partition table and one partition of 400 MiB on /dev/sdc",
+      "details": "Check the disk first with `lsblk`: `/dev/sdc` must have no partitions. Then use `parted` in script mode (`-s`) so it runs without questions: create a **GPT** label with `mklabel gpt`, then a partition with `mkpart`, a name (`data2`), the file system hint `ext4`, a start of `1MiB` and an end of `401MiB`.\n\nUse `sudo`. `lsblk /dev/sdc` should show `sdc1` of 400 MiB. If your lab disk has another name, use that.",
+      "hint": "parted -s DISK mklabel gpt mkpart NAME fstype START END",
+      "solution": "lsblk /dev/sdc\nsudo parted -s /dev/sdc mklabel gpt mkpart data2 ext4 1MiB 401MiB\nsudo udevadm settle\nlsblk /dev/sdc"
+    },
+    {
+      "id": "mkfs",
+      "title": "Create an ext4 file system with the label DATA2 on the partition",
+      "details": "A partition is empty until you put a file system on it. `mkfs.ext4 -L DATA2 /dev/sdc1` creates an **ext4** file system and gives it the label `DATA2`. A label is a name you choose, and it makes mounting easier to read than a device name.\n\nCheck with `sudo blkid /dev/sdc1`: it shows `TYPE=\"ext4\"` and `LABEL=\"DATA2\"`.",
+      "hint": "mkfs.ext4 -L LABEL PARTITION",
+      "solution": "sudo mkfs.ext4 -L DATA2 /dev/sdc1\nsudo blkid /dev/sdc1"
+    },
+    {
+      "id": "fstab",
+      "title": "Mount it on /data2 by label, permanently",
+      "details": "Create the mount point `/data2`. Add a line to `/etc/fstab` that mounts the label: `LABEL=DATA2  /data2  ext4  defaults,nofail  0 2`. The six fields are device, mount point, file system type, options, dump flag and fsck order. `nofail` lets the system boot even if the disk is missing.\n\nThen run `sudo systemctl daemon-reload` and `sudo mount -a`, which mounts everything in fstab. A mistake here can stop the boot, so check with `findmnt /data2`.",
+      "hint": "echo LINE | sudo tee -a /etc/fstab; sudo mount -a",
+      "solution": "sudo mkdir /data2\necho 'LABEL=DATA2  /data2  ext4  defaults,nofail  0 2' | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload\nsudo mount -a\nfindmnt /data2"
+    },
+    {
+      "id": "df",
+      "title": "Save the usage of /data2 in ~/df.txt",
+      "details": "`df -hT /data2` prints the file system type, size, used and free space for the file system that holds that path (`-h` is human-readable, `-T` adds the type). Save the output in `/home/student/df.txt` (also written `~/df.txt`).",
+      "hint": "df -hT PATH",
+      "solution": "df -hT /data2 > ~/df.txt\ncat ~/df.txt"
+    },
+    {
+      "id": "fsck",
+      "title": "Check the unmounted file system with e2fsck and save the result in ~/fsck.txt",
+      "details": "A file system must be **unmounted** before you check it. Unmount `/data2`, run `sudo e2fsck -f /dev/sdc1` (`-f` forces a check even if it looks clean) and save the output in `/home/student/fsck.txt` (also written `~/fsck.txt`). Then mount it again with `sudo mount -a`.\n\nThe last lines show the number of files, blocks and fragmentation.",
+      "hint": "umount, e2fsck -f, mount -a",
+      "solution": "sudo umount /data2\nsudo e2fsck -f /dev/sdc1 | tee ~/fsck.txt\nsudo mount -a\nfindmnt /data2"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade partition-ext4` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish partition-ext4` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade partition-ext4"
+    }
+  ]
+}

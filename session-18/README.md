@@ -4,9 +4,13 @@ Topics: resetting the root password, firewalld, SELinux port labels. Original la
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `firewall-ports` | graded | servera |
+| `firewalld-zones` | guided | servera |
+| `firewalld-rich-rules` | guided | servera |
 
 ```
 oslab start firewall-ports

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "autofs-wildcard",
+  "title": "Automount Home Directories with a Wildcard Map",
+  "instructions": "Use one autofs map with a wildcard so that every subdirectory of an NFS export is mounted on demand. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start autofs-wildcard` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup prepared **serverb** as an NFS server that exports `/export/homes` with the directories `user1` and `user2`, each with a file `hello.txt`. On servera it installed `autofs` and removed earlier maps.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start autofs-wildcard\nssh servera"
+    },
+    {
+      "id": "master",
+      "title": "Create the master map /etc/auto.master.d/homes.autofs for /remote",
+      "details": "The **master map** tells autofs which directories it controls and which map describes them. Files ending in `.autofs` in `/etc/auto.master.d/` are read automatically. Each line is the **mount point** and the **map file**.\n\nCreate `/etc/auto.master.d/homes.autofs` with the line:\n\n`/remote  /etc/auto.homes`\n\nUse `sudo tee`. autofs creates `/remote` itself.",
+      "hint": "mount point, then map file",
+      "solution": "echo '/remote  /etc/auto.homes' | sudo tee /etc/auto.master.d/homes.autofs"
+    },
+    {
+      "id": "map",
+      "title": "Create /etc/auto.homes with a wildcard entry for serverb:/export/homes",
+      "details": "An **indirect map** has one line per key: key, options, location. A key of `*` matches **any** name, and `&` in the location repeats the key. So one line serves every user directory:\n\n`*  -rw,sync  serverb:/export/homes/&`\n\nWhen you open `/remote/user1`, autofs mounts `serverb:/export/homes/user1` there. Create the file with `sudo tee`.",
+      "hint": "* -rw,sync serverb:/export/homes/&",
+      "solution": "echo '*  -rw,sync  serverb:/export/homes/&' | sudo tee /etc/auto.homes"
+    },
+    {
+      "id": "enable",
+      "title": "Enable and start autofs",
+      "details": "Start the service with `sudo systemctl enable --now autofs`. autofs reads the master map when it starts, so restart it (`sudo systemctl restart autofs`) after any later change to a master map file.",
+      "hint": "systemctl enable --now autofs",
+      "solution": "sudo systemctl enable --now autofs\nsystemctl is-active autofs"
+    },
+    {
+      "id": "user1",
+      "title": "Read /remote/user1/hello.txt and save it in ~/user1.txt",
+      "details": "Directories under `/remote` do not exist until you use them. Just read the file: `cat /remote/user1/hello.txt`. The first access triggers the mount. Save the content in `/home/student/user1.txt` (also written `~/user1.txt`). Afterwards `findmnt /remote/user1` shows the NFS mount.",
+      "hint": "cat /remote/user1/hello.txt",
+      "solution": "cat /remote/user1/hello.txt > ~/user1.txt\nfindmnt /remote/user1"
+    },
+    {
+      "id": "user2",
+      "title": "Read /remote/user2/hello.txt and save it in ~/user2.txt",
+      "details": "The same map serves `user2` without any new line, because of the wildcard. Read `/remote/user2/hello.txt` and save the content in `/home/student/user2.txt` (also written `~/user2.txt`).",
+      "hint": "cat /remote/user2/hello.txt",
+      "solution": "cat /remote/user2/hello.txt > ~/user2.txt\nfindmnt /remote/user2"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade autofs-wildcard` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish autofs-wildcard` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade autofs-wildcard"
+    }
+  ]
+}

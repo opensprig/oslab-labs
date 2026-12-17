@@ -222,9 +222,34 @@
       "path": "session-15/labs/basic-storage/portal.json"
     },
     {
+      "key": "partition-ext4",
+      "session": "session-15",
+      "path": "session-15/labs/partition-ext4/portal.json"
+    },
+    {
+      "key": "swap-file",
+      "session": "session-15",
+      "path": "session-15/labs/swap-file/portal.json"
+    },
+    {
+      "key": "lvm-shrink-remove",
+      "session": "session-16",
+      "path": "session-16/labs/lvm-shrink-remove/portal.json"
+    },
+    {
       "key": "lvm-storage",
       "session": "session-16",
       "path": "session-16/labs/lvm-storage/portal.json"
+    },
+    {
+      "key": "lvm-swap",
+      "session": "session-16",
+      "path": "session-16/labs/lvm-swap/portal.json"
+    },
+    {
+      "key": "boot-analysis",
+      "session": "session-17",
+      "path": "session-17/labs/boot-analysis/portal.json"
     },
     {
       "key": "boot-target",
@@ -232,14 +257,39 @@
       "path": "session-17/labs/boot-target/portal.json"
     },
     {
+      "key": "boot-targets-grub",
+      "session": "session-17",
+      "path": "session-17/labs/boot-targets-grub/portal.json"
+    },
+    {
       "key": "firewall-ports",
       "session": "session-18",
       "path": "session-18/labs/firewall-ports/portal.json"
     },
     {
+      "key": "firewalld-rich-rules",
+      "session": "session-18",
+      "path": "session-18/labs/firewalld-rich-rules/portal.json"
+    },
+    {
+      "key": "firewalld-zones",
+      "session": "session-18",
+      "path": "session-18/labs/firewalld-zones/portal.json"
+    },
+    {
+      "key": "autofs-wildcard",
+      "session": "session-19",
+      "path": "session-19/labs/autofs-wildcard/portal.json"
+    },
+    {
       "key": "nfs-autofs",
       "session": "session-19",
       "path": "session-19/labs/nfs-autofs/portal.json"
+    },
+    {
+      "key": "nfs-persistent",
+      "session": "session-19",
+      "path": "session-19/labs/nfs-persistent/portal.json"
     },
     {
       "key": "mock-exam",

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "lvm-swap",
+  "title": "Use a Logical Volume as Swap and Grow It",
+  "instructions": "Create a logical volume for swap, activate it permanently, then enlarge it. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start lvm-swap` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis lab uses the **second empty disk**, normally `/dev/sdc` (setting `LAB_DISK2`). Setup erased it. Run `oslab finish` for any other storage lab first.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start lvm-swap\nssh servera"
+    },
+    {
+      "id": "vg",
+      "title": "Create the volume group vgswap on /dev/sdc",
+      "details": "Prepare the disk for LVM with `pvcreate /dev/sdc` and create the volume group `vgswap` on it with `vgcreate`. Use `sudo`, and check with `vgs`.",
+      "hint": "pvcreate, vgcreate",
+      "solution": "sudo pvcreate /dev/sdc\nsudo vgcreate vgswap /dev/sdc\nsudo vgs"
+    },
+    {
+      "id": "lv",
+      "title": "Create the logical volume lvswap of 200 MiB",
+      "details": "Create the volume with `lvcreate -n lvswap -L 200M vgswap`. Its device path is `/dev/vgswap/lvswap`.",
+      "hint": "lvcreate -n lvswap -L 200M vgswap",
+      "solution": "sudo lvcreate -n lvswap -L 200M vgswap\nsudo lvs vgswap"
+    },
+    {
+      "id": "activate",
+      "title": "Make it swap, activate it and add it to /etc/fstab",
+      "details": "Format the volume as swap with `mkswap /dev/vgswap/lvswap` and activate it with `swapon /dev/vgswap/lvswap`. To make it permanent, add this line to `/etc/fstab`:\n\n`/dev/vgswap/lvswap  none  swap  defaults  0 0`\n\nRun `sudo systemctl daemon-reload` afterwards and check with `swapon --show`.",
+      "hint": "mkswap, swapon, fstab line",
+      "solution": "sudo mkswap /dev/vgswap/lvswap\nsudo swapon /dev/vgswap/lvswap\necho '/dev/vgswap/lvswap  none  swap  defaults  0 0' | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload\nswapon --show"
+    },
+    {
+      "id": "extend",
+      "title": "Grow lvswap by 100 MiB and use the new size",
+      "details": "Swap cannot be resized while it is in use. Do it in order: deactivate (`swapoff`), enlarge the volume (`lvextend -L +100M`), write the swap signature again with `mkswap` so the swap area uses the whole new size, and activate it again (`swapon`).\n\nThe plus sign in `-L +100M` means **add** 100 MiB. Without it the volume would be set to exactly 100 MiB.",
+      "hint": "swapoff, lvextend, mkswap, swapon",
+      "solution": "sudo swapoff /dev/vgswap/lvswap\nsudo lvextend -L +100M /dev/vgswap/lvswap\nsudo mkswap /dev/vgswap/lvswap\nsudo swapon /dev/vgswap/lvswap\nswapon --show"
+    },
+    {
+      "id": "save",
+      "title": "Save the swap status in ~/swap-lv.txt",
+      "details": "Save the output of `swapon --show` in `/home/student/swap-lv.txt` (also written `~/swap-lv.txt`). It should show the swap volume with its new size.",
+      "hint": "swapon --show",
+      "solution": "swapon --show > ~/swap-lv.txt\ncat ~/swap-lv.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade lvm-swap` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish lvm-swap` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade lvm-swap"
+    }
+  ]
+}

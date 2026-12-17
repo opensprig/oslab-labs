@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "firewalld-rich-rules",
+  "title": "Open Ports Safely and Write a Rich Rule",
+  "instructions": "Open a port and a service permanently in the default zone, add a rich rule that rejects one network from reaching http, see the difference between runtime and permanent changes and save the active rules. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start firewalld-rich-rules` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed and started `firewalld` and removed the rules from earlier runs. The rules in this lab do not block SSH.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start firewalld-rich-rules\nssh servera"
+    },
+    {
+      "id": "port",
+      "title": "Open 8443/tcp permanently in the default zone",
+      "details": "Find the default zone with `firewall-cmd --get-default-zone` (normally `public`). Without `--zone`, `firewall-cmd` uses it. Open the port `8443/tcp` with `--permanent`.\n\nA permanent rule is stored but **not active** until you reload; you do that in the last task.",
+      "hint": "firewall-cmd --permanent --add-port=8443/tcp",
+      "solution": "firewall-cmd --get-default-zone\nsudo firewall-cmd --permanent --add-port=8443/tcp\nsudo firewall-cmd --permanent --list-ports"
+    },
+    {
+      "id": "service",
+      "title": "Allow the service https permanently in the default zone",
+      "details": "Add the predefined service `https` (TCP 443) with `--permanent --add-service=https`. The list of known services comes from `firewall-cmd --get-services`.",
+      "hint": "firewall-cmd --permanent --add-service=https",
+      "solution": "sudo firewall-cmd --permanent --add-service=https\nsudo firewall-cmd --permanent --list-services"
+    },
+    {
+      "id": "rich",
+      "title": "Reject http from 192.0.2.0/24 with a rich rule",
+      "details": "A **rich rule** can match a source, a service or port, and an action (`accept`, `reject` or `drop`). `reject` sends an error back to the client, and `drop` ignores the packet silently. Add this rule permanently (keep the quotes as shown):\n\n`rule family=\"ipv4\" source address=\"192.0.2.0/24\" service name=\"http\" reject`\n\nUse `--add-rich-rule='...'` and list it with `--list-rich-rules`.",
+      "hint": "--permanent --add-rich-rule='rule ...'",
+      "solution": "sudo firewall-cmd --permanent --add-rich-rule='rule family=\"ipv4\" source address=\"192.0.2.0/24\" service name=\"http\" reject'\nsudo firewall-cmd --permanent --list-rich-rules"
+    },
+    {
+      "id": "runtime",
+      "title": "Open 7777/tcp for the running firewall only, then reload",
+      "details": "Without `--permanent` a rule changes only the **running** firewall and is gone after a reload or reboot. Open `7777/tcp` that way and check it with `firewall-cmd --list-ports`.\n\nThen run `sudo firewall-cmd --reload`: the runtime rule disappears and the permanent ones (8443/tcp, https and the rich rule) become active.",
+      "hint": "firewall-cmd --add-port=7777/tcp, then --reload",
+      "solution": "sudo firewall-cmd --add-port=7777/tcp\nfirewall-cmd --list-ports\nsudo firewall-cmd --reload\nfirewall-cmd --list-ports"
+    },
+    {
+      "id": "save",
+      "title": "Save the active rules of the default zone in ~/fw-list.txt",
+      "details": "Save the output of `firewall-cmd --list-all` (the running configuration of the default zone) in `/home/student/fw-list.txt` (also written `~/fw-list.txt`). It shows the interfaces, services, ports and rich rules together.",
+      "hint": "firewall-cmd --list-all",
+      "solution": "firewall-cmd --list-all > ~/fw-list.txt\ncat ~/fw-list.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade firewalld-rich-rules` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish firewalld-rich-rules` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade firewalld-rich-rules"
+    }
+  ]
+}
