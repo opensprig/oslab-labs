@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "key": "mock-exam-2",
+  "title": "Comprehensive Review: Mock Exam 2",
+  "instructions": "A second timed practice exam on servera that covers users, sudo, software, time, partitions, swap, cron, SELinux, the firewall and name resolution. Take a snapshot first, give yourself two hours, then run the grader on workstation to see your score.",
+  "snapshot_first": true,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Take a snapshot, start the lab and log in to servera",
+      "details": "**This lab changes disks or boot settings. Take a snapshot of servera in your virtualization software before you start**, so you can go back if something goes wrong.\n\nEvery lab begins on **workstation**. Start the lab by using the command `oslab start mock-exam-2` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis is an exam-style lab: each task states **what** the system must look like, not how to do it. It uses the first extra disk of servera (normally `/dev/sdb`) and erases it. Servera must be registered so that packages can be installed.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start mock-exam-2\nssh servera"
+    },
+    {
+      "id": "users",
+      "title": "1. Create the group devs (GID 6000) and the users dev1 (UID 5001) and dev2 (UID 5002), both in devs, password redhat123",
+      "details": "The group `devs` has GID **6000**. `dev1` has UID **5001** and `dev2` has UID **5002**. Both users have `devs` as a supplementary group and the password `redhat123`.",
+      "hint": "groupadd -g, useradd -u -G, chpasswd.",
+      "solution": "sudo groupadd -g 6000 devs\nsudo useradd -u 5001 -G devs dev1\nsudo useradd -u 5002 -G devs dev2\necho dev1:redhat123 | sudo chpasswd\necho dev2:redhat123 | sudo chpasswd"
+    },
+    {
+      "id": "shared",
+      "title": "2. Create /exam2/shared owned by root:devs with mode 2770",
+      "details": "The directory `/exam2/shared` belongs to user `root` and group `devs`. Members of the group can work in it and new files keep the group `devs`. Others have no access.",
+      "hint": "mkdir -p, chgrp, chmod 2770.",
+      "solution": "sudo mkdir -p /exam2/shared\nsudo chgrp devs /exam2/shared\nsudo chmod 2770 /exam2/shared"
+    },
+    {
+      "id": "sudo",
+      "title": "3. Let the members of devs restart httpd with sudo without a password, and nothing else",
+      "details": "Members of the group `devs` may run `/usr/bin/systemctl restart httpd` as root **without a password**. They must not get any other command through this rule. Put the rule in `/etc/sudoers.d/devs`. A syntax error in sudoers can lock you out, so check the file before you finish.",
+      "hint": "Use visudo -cf on the file.",
+      "solution": "echo '%devs ALL=(root) NOPASSWD: /usr/bin/systemctl restart httpd' | sudo tee /etc/sudoers.d/devs\nsudo chmod 440 /etc/sudoers.d/devs\nsudo visudo -cf /etc/sudoers.d/devs"
+    },
+    {
+      "id": "pkgs",
+      "title": "4. Install the packages tmux and lsof",
+      "details": "Both packages must be installed.",
+      "hint": "dnf install",
+      "solution": "sudo dnf -y install tmux lsof"
+    },
+    {
+      "id": "time",
+      "title": "5. Set the time zone to Europe/London and use 172.25.250.9 as a time server",
+      "details": "The system time zone is `Europe/London`. chrony uses the server `172.25.250.9` with the `iburst` option, and `chronyd` is running and enabled.",
+      "hint": "timedatectl, /etc/chrony.conf",
+      "solution": "sudo timedatectl set-timezone Europe/London\necho 'server 172.25.250.9 iburst' | sudo tee -a /etc/chrony.conf\nsudo systemctl enable --now chronyd\nsudo systemctl restart chronyd"
+    },
+    {
+      "id": "part",
+      "title": "6. Create a 300 MiB partition on the first extra disk, format it ext4 with the label EXAM2 and mount it on /exam2/part permanently by UUID",
+      "details": "Use the first extra disk of servera (`/dev/sdb`, or the value of `LAB_DISK1`). Make one partition of about **300 MiB** with an ext4 file system labelled `EXAM2`. Mount it on `/exam2/part` so that it is mounted at every boot, identified by its **UUID** in `/etc/fstab`.",
+      "hint": "parted, mkfs.ext4 -L, blkid, fstab UUID=.",
+      "solution": "sudo parted -s /dev/sdb mklabel gpt mkpart exam2 ext4 1MiB 301MiB\nsudo mkfs.ext4 -L EXAM2 /dev/sdb1\nsudo mkdir -p /exam2/part\nUUID=$(sudo blkid -s UUID -o value /dev/sdb1)\necho \"UUID=$UUID  /exam2/part  ext4  defaults  0 2\" | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload\nsudo mount -a"
+    },
+    {
+      "id": "swap",
+      "title": "7. Create a 256 MiB swap file /swapfile-exam that is active now and at boot",
+      "details": "The file `/swapfile-exam` is **256 MiB**, has mode `600`, is used as swap now, and is activated at every boot through `/etc/fstab`.",
+      "hint": "dd, chmod 600, mkswap, swapon, fstab.",
+      "solution": "sudo dd if=/dev/zero of=/swapfile-exam bs=1M count=256\nsudo chmod 600 /swapfile-exam\nsudo mkswap /swapfile-exam\nsudo swapon /swapfile-exam\necho '/swapfile-exam  none  swap  defaults  0 0' | sudo tee -a /etc/fstab"
+    },
+    {
+      "id": "cron",
+      "title": "8. Schedule a job for dev1: every 15 minutes run logger exam2",
+      "details": "The user `dev1` has a cron job that runs `logger exam2` **every 15 minutes**.",
+      "hint": "crontab -u dev1 -e",
+      "solution": "echo '*/15 * * * * logger exam2' | sudo crontab -u dev1 -\nsudo crontab -u dev1 -l"
+    },
+    {
+      "id": "bool",
+      "title": "9. Turn the SELinux boolean httpd_can_sendmail on permanently",
+      "details": "The boolean `httpd_can_sendmail` is on now and stays on after a reboot.",
+      "hint": "setsebool -P",
+      "solution": "sudo setsebool -P httpd_can_sendmail on"
+    },
+    {
+      "id": "fw",
+      "title": "10. Open 8081/tcp and the service ntp permanently in the firewall",
+      "details": "The default zone allows the port `8081/tcp` and the service `ntp`. Both rules are active now and survive a reboot.",
+      "hint": "firewall-cmd --permanent, then --reload",
+      "solution": "sudo firewall-cmd --permanent --add-port=8081/tcp\nsudo firewall-cmd --permanent --add-service=ntp\nsudo firewall-cmd --reload"
+    },
+    {
+      "id": "hosts",
+      "title": "11. Make files.example.com resolve to 10.20.40.50",
+      "details": "The name `files.example.com` resolves to `10.20.40.50` on servera, without DNS.",
+      "hint": "/etc/hosts",
+      "solution": "echo '10.20.40.50 files.example.com' | sudo tee -a /etc/hosts\ngetent hosts files.example.com"
+    },
+    {
+      "id": "nice",
+      "title": "12. Start sleep 9999 in the background as root with niceness 8",
+      "details": "A process `sleep 9999` is running in the background and belongs to **root**. Its niceness is **8**.",
+      "hint": "sudo nice -n 8 ... &",
+      "solution": "sudo nice -n 8 sleep 9999 &\nps -o pid,user,ni,cmd -C sleep"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade mock-exam-2` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish mock-exam-2` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade mock-exam-2"
+    }
+  ]
+}

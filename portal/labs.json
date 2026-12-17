@@ -295,6 +295,16 @@
       "key": "mock-exam",
       "session": "session-20",
       "path": "session-20/labs/mock-exam/portal.json"
+    },
+    {
+      "key": "mock-exam-2",
+      "session": "session-20",
+      "path": "session-20/labs/mock-exam-2/portal.json"
+    },
+    {
+      "key": "mock-exam-3",
+      "session": "session-20",
+      "path": "session-20/labs/mock-exam-3/portal.json"
     }
   ]
 }

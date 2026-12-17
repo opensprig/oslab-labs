@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "key": "mock-exam-3",
+  "title": "Comprehensive Review: Mock Exam 3",
+  "instructions": "A third timed practice exam on servera that covers accounts, the journal, a web server with SELinux and the firewall, logical volumes, archives, files, services and defaults. Take a snapshot first, give yourself two hours, then run the grader on workstation to see your score.",
+  "snapshot_first": true,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Take a snapshot, start the lab and log in to servera",
+      "details": "**This lab changes disks or boot settings. Take a snapshot of servera in your virtualization software before you start**, so you can go back if something goes wrong.\n\nEvery lab begins on **workstation**. Start the lab by using the command `oslab start mock-exam-3` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nThis is an exam-style lab: each task states **what** the system must look like, not how to do it. It uses the first extra disk of servera (normally `/dev/sdb`) and erases it. Servera must be registered so that packages can be installed.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start mock-exam-3\nssh servera"
+    },
+    {
+      "id": "auditor",
+      "title": "1. Create the user auditor with UID 6100, the shell /sbin/nologin and a password maximum age of 45 days",
+      "details": "The user `auditor` has UID **6100** and cannot log in interactively (shell `/sbin/nologin`). Its password must be changed at least every **45** days.",
+      "hint": "useradd -u -s, chage -M.",
+      "solution": "sudo useradd -u 6100 -s /sbin/nologin auditor\nsudo chage -M 45 auditor"
+    },
+    {
+      "id": "journal",
+      "title": "2. Make the systemd journal persistent",
+      "details": "Messages of the journal are kept on disk and survive a reboot. The directory `/var/log/journal` exists and journald is using it.",
+      "hint": "mkdir /var/log/journal, restart journald, or Storage=persistent.",
+      "solution": "sudo mkdir -p /var/log/journal\nsudo systemctl restart systemd-journald\nsudo journalctl --flush"
+    },
+    {
+      "id": "web",
+      "title": "3. Serve /exam3/site on port 8083 with Apache",
+      "details": "Apache listens on the TCP port **8083** and serves the content of `/exam3/site` as its document root. The service runs now and starts at boot. SELinux stays **enforcing**, and the firewall allows the port **permanently**. `curl http://localhost:8083/` must show the page.",
+      "hint": "Listen, DocumentRoot, semanage port, semanage fcontext, firewall.",
+      "solution": "sudo tee /etc/httpd/conf.d/exam3.conf <<'EOF'\nListen 8083\n<VirtualHost *:8083>\n    DocumentRoot /exam3/site\n    <Directory /exam3/site>\n        Require all granted\n    </Directory>\n</VirtualHost>\nEOF\nsudo semanage port -a -t http_port_t -p tcp 8083\nsudo semanage fcontext -a -t httpd_sys_content_t '/exam3/site(/.*)?'\nsudo restorecon -Rv /exam3/site\nsudo firewall-cmd --permanent --add-port=8083/tcp\nsudo firewall-cmd --reload\nsudo systemctl enable --now httpd"
+    },
+    {
+      "id": "lv",
+      "title": "4. Create a logical volume data of 300 MiB in the volume group vgexam3 on the first extra disk, with XFS, mounted permanently on /exam3/data",
+      "details": "The volume group `vgexam3` uses the whole first extra disk (`/dev/sdb`, or `LAB_DISK1`). The logical volume `data` has **300 MiB** and an **XFS** file system, and is mounted on `/exam3/data` at every boot.",
+      "hint": "pvcreate, vgcreate, lvcreate, mkfs.xfs, fstab.",
+      "solution": "sudo pvcreate /dev/sdb\nsudo vgcreate vgexam3 /dev/sdb\nsudo lvcreate -n data -L 300M vgexam3\nsudo mkfs.xfs /dev/vgexam3/data\nsudo mkdir -p /exam3/data\necho '/dev/vgexam3/data  /exam3/data  xfs  defaults  0 0' | sudo tee -a /etc/fstab\nsudo systemctl daemon-reload\nsudo mount -a"
+    },
+    {
+      "id": "extend",
+      "title": "5. Extend data to 450 MiB, including its file system",
+      "details": "The volume `data` is **450 MiB** and the file system on it uses the whole volume. The volume stays mounted.",
+      "hint": "lvextend -r or xfs_growfs.",
+      "solution": "sudo lvextend -r -L 450M /dev/vgexam3/data\ndf -h /exam3/data"
+    },
+    {
+      "id": "tar",
+      "title": "6. Create the compressed archive /exam3/backup.tar.gz with the content of /etc/ssh",
+      "details": "The file `/exam3/backup.tar.gz` is a gzip-compressed tar archive that contains the directory `/etc/ssh` with its files.",
+      "hint": "tar czf",
+      "solution": "sudo tar czf /exam3/backup.tar.gz /etc/ssh\ntar tzf /exam3/backup.tar.gz | head"
+    },
+    {
+      "id": "find",
+      "title": "7. Save the list of files owned by student in /home/student in /exam3/student-files.txt",
+      "details": "The file `/exam3/student-files.txt` lists the **full path of every file** (not directories) under `/home/student` that is owned by the user `student`, one path per line. The list must include `/home/student/exam3-note.txt`.",
+      "hint": "find -user -type f",
+      "solution": "sudo find /home/student -user student -type f > /exam3/student-files.txt"
+    },
+    {
+      "id": "bool",
+      "title": "8. Turn the SELinux boolean httpd_can_network_connect_db on permanently",
+      "details": "The boolean `httpd_can_network_connect_db` is on now and after a reboot.",
+      "hint": "setsebool -P",
+      "solution": "sudo setsebool -P httpd_can_network_connect_db on"
+    },
+    {
+      "id": "hosts",
+      "title": "9. Make exam3.example.com resolve to 10.30.30.30",
+      "details": "The name `exam3.example.com` resolves to `10.30.30.30` on servera, without DNS.",
+      "hint": "/etc/hosts",
+      "solution": "echo '10.30.30.30 exam3.example.com' | sudo tee -a /etc/hosts"
+    },
+    {
+      "id": "nice",
+      "title": "10. Start sleep 7777 in the background as root with niceness 5",
+      "details": "A process `sleep 7777` is running and belongs to **root**. Its niceness is **5**.",
+      "hint": "sudo nice -n 5 ... &",
+      "solution": "sudo nice -n 5 sleep 7777 &"
+    },
+    {
+      "id": "service",
+      "title": "11. Create the service exam3.service that runs /usr/bin/sleep 100000, enabled and running",
+      "details": "A systemd service named `exam3.service` runs `/usr/bin/sleep 100000`. It is **running now** and **starts at boot**.",
+      "hint": "unit file, daemon-reload, enable --now.",
+      "solution": "sudo tee /etc/systemd/system/exam3.service <<'EOF'\n[Unit]\nDescription=Exam 3 service\n\n[Service]\nExecStart=/usr/bin/sleep 100000\n\n[Install]\nWantedBy=multi-user.target\nEOF\nsudo systemctl daemon-reload\nsudo systemctl enable --now exam3"
+    },
+    {
+      "id": "umask",
+      "title": "12. Make umask 027 the default for all users through /etc/profile.d/exam3.sh",
+      "details": "Every login shell sets the umask `027`, through the file `/etc/profile.d/exam3.sh` (not by editing `/etc/profile`).",
+      "hint": "echo 'umask 027' | sudo tee",
+      "solution": "echo 'umask 027' | sudo tee /etc/profile.d/exam3.sh"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade mock-exam-3` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish mock-exam-3` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade mock-exam-3"
+    }
+  ]
+}

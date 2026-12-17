@@ -4,9 +4,13 @@ Topics: comprehensive review of all RHCSA skill areas. Original labs written for
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `mock-exam` | graded | servera |
+| `mock-exam-2` | guided | servera |
+| `mock-exam-3` | guided | servera |
 
 ```
 oslab start mock-exam
