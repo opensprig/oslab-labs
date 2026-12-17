@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "key": "cron-at",
+  "title": "Schedule Jobs with cron and at",
+  "instructions": "Create a recurring job in a user crontab and in a system cron file, queue a one-time job with at and remove another queued job. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start cron-at` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed the `cronie` and `at` packages (servera must be registered and able to reach its repositories) and started the cron and at services. It also left a script `/usr/local/bin/labreport.sh` and queued an `at` job for `student` that you will remove.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start cron-at\nssh servera"
+    },
+    {
+      "id": "user-cron",
+      "title": "Add a crontab entry for student that runs /home/student/backup.sh at 02:30 on weekdays",
+      "details": "A cron entry has five time fields and then the command: **minute hour day-of-month month day-of-week**. `*` means every value, and `1-5` is Monday to Friday.\n\nEdit the crontab of `student` with `crontab -e` (the file does not need to exist: the entry only has to be there) and add the line:\n\n`30 2 * * 1-5 /home/student/backup.sh`\n\nList it with `crontab -l`.",
+      "hint": "crontab -e",
+      "solution": "(crontab -l 2>/dev/null; echo '30 2 * * 1-5 /home/student/backup.sh') | crontab -\ncrontab -l"
+    },
+    {
+      "id": "system-cron",
+      "title": "Create /etc/cron.d/labreport to run labreport.sh as root every day at 06:00",
+      "details": "Files in `/etc/cron.d/` are system cron jobs. Their format has **one more field**: the user that runs the command, placed between the time fields and the command.\n\nCreate `/etc/cron.d/labreport` with this one line (use `sudo tee`):\n\n`0 6 * * * root /usr/local/bin/labreport.sh`",
+      "hint": "Fields: time x5, user, command.",
+      "solution": "echo '0 6 * * * root /usr/local/bin/labreport.sh' | sudo tee /etc/cron.d/labreport\ncat /etc/cron.d/labreport"
+    },
+    {
+      "id": "at-job",
+      "title": "Queue an at job that creates ~/at-ran in two hours",
+      "details": "`at` runs a command **once**. Give the time as an argument and the command on standard input (end with Ctrl+D), or pipe it:\n\n`echo \"touch ~/at-ran\" | at now + 2 hours`\n\nList the queue with `atq`. Do not wait for it to run: the grader looks at the queue.",
+      "hint": "echo COMMAND | at now + 2 hours",
+      "solution": "echo 'touch /home/student/at-ran' | at now + 2 hours\natq"
+    },
+    {
+      "id": "at-remove",
+      "title": "Remove the at job that would create /home/student/oldjob.done",
+      "details": "Setup queued an unwanted job. Find it with `atq` (the first column is the job number) and look at what a job does with `at -c NUMBER`. Remove the right one with `atrm NUMBER`.\n\nKeep the job you created in the previous task.",
+      "hint": "atq, at -c N, atrm N",
+      "solution": "atq\nat -c JOBNUMBER | tail -n 3   # use the number of the old job\natrm JOBNUMBER"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade cron-at` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish cron-at` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade cron-at"
+    }
+  ]
+}

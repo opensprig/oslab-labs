@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "hostname-resolution",
+  "title": "Check Host Names and Name Resolution",
+  "instructions": "Add a local name to /etc/hosts, find out in what order names are resolved, read the resolver settings, set a pretty host name and resolve names with getent. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start hostname-resolution` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup removed earlier lab changes. The lab does not change the real host name of servera.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start hostname-resolution\nssh servera"
+    },
+    {
+      "id": "hosts",
+      "title": "Add the name labweb.example.com (alias labweb) for 10.99.0.50 to /etc/hosts",
+      "details": "`/etc/hosts` is a plain file that maps addresses to names, and it is read before DNS. Each line has an address, the full name and any aliases. Append this line with `sudo`:\n\n`10.99.0.50 labweb.example.com labweb`\n\nThen test it with `getent hosts labweb`.",
+      "hint": "echo LINE | sudo tee -a /etc/hosts",
+      "solution": "echo '10.99.0.50 labweb.example.com labweb' | sudo tee -a /etc/hosts\ngetent hosts labweb"
+    },
+    {
+      "id": "nss",
+      "title": "Save the hosts line of /etc/nsswitch.conf in ~/nss.txt",
+      "details": "The file `/etc/nsswitch.conf` says **where** names are looked up and in what order. The line that starts with `hosts:` is the one for host names: usually `files` (the `/etc/hosts` file) comes before `dns`.\n\nSave that one line in `/home/student/nss.txt` (also written `~/nss.txt`), for example with `grep`.",
+      "hint": "grep '^hosts' /etc/nsswitch.conf",
+      "solution": "grep '^hosts' /etc/nsswitch.conf > ~/nss.txt\ncat ~/nss.txt"
+    },
+    {
+      "id": "resolv",
+      "title": "Save the DNS servers in use in ~/resolv.txt",
+      "details": "The resolver settings are in `/etc/resolv.conf`, which NetworkManager writes for you (do not edit it by hand). The `nameserver` lines list the DNS servers and `search` lists the default domains.\n\nSave the full content of the file in `/home/student/resolv.txt` (also written `~/resolv.txt`).",
+      "hint": "cat /etc/resolv.conf",
+      "solution": "cat /etc/resolv.conf > ~/resolv.txt\ncat ~/resolv.txt"
+    },
+    {
+      "id": "pretty",
+      "title": "Set the pretty host name to Lab Server A",
+      "details": "A system has a **static** name (set at boot, like `servera.lab.example.com`), a **transient** one and a **pretty** one, which is free text for people. Set only the pretty name, so the real host name stays as it is: `sudo hostnamectl set-hostname \"Lab Server A\" --pretty`.\n\nCheck with `hostnamectl`.",
+      "hint": "hostnamectl set-hostname TEXT --pretty",
+      "solution": "sudo hostnamectl set-hostname \"Lab Server A\" --pretty\nhostnamectl"
+    },
+    {
+      "id": "ip",
+      "title": "Save the IP address of servera in ~/servera-ip.txt",
+      "details": "`getent hosts NAME` resolves a name the same way applications do, using the order from `/etc/nsswitch.conf`. Resolve `servera` and save **only the IP address** in `/home/student/servera-ip.txt` (also written `~/servera-ip.txt`).",
+      "hint": "getent hosts servera | awk '{print $1}'",
+      "solution": "getent hosts servera | awk '{print $1}' > ~/servera-ip.txt\ncat ~/servera-ip.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade hostname-resolution` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish hostname-resolution` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade hostname-resolution"
+    }
+  ]
+}

@@ -4,9 +4,13 @@ Topics: processes, job control, signals, priorities, monitoring. Original labs w
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `process-control` | graded | servera |
+| `job-control` | guided | servera |
+| `process-priority` | guided | servera |
 
 ```
 oslab start process-control

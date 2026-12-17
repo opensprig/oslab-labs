@@ -97,9 +97,29 @@
       "path": "session-06/labs/mount-by-uuid/portal.json"
     },
     {
+      "key": "job-control",
+      "session": "session-07",
+      "path": "session-07/labs/job-control/portal.json"
+    },
+    {
       "key": "process-control",
       "session": "session-07",
       "path": "session-07/labs/process-control/portal.json"
+    },
+    {
+      "key": "process-priority",
+      "session": "session-07",
+      "path": "session-07/labs/process-priority/portal.json"
+    },
+    {
+      "key": "custom-unit",
+      "session": "session-08",
+      "path": "session-08/labs/custom-unit/portal.json"
+    },
+    {
+      "key": "service-control",
+      "session": "session-08",
+      "path": "session-08/labs/service-control/portal.json"
     },
     {
       "key": "systemd-services",
@@ -107,14 +127,34 @@
       "path": "session-08/labs/systemd-services/portal.json"
     },
     {
+      "key": "hostname-resolution",
+      "session": "session-09",
+      "path": "session-09/labs/hostname-resolution/portal.json"
+    },
+    {
       "key": "network-config",
       "session": "session-09",
       "path": "session-09/labs/network-config/portal.json"
     },
     {
+      "key": "nmcli-connection",
+      "session": "session-09",
+      "path": "session-09/labs/nmcli-connection/portal.json"
+    },
+    {
+      "key": "cron-at",
+      "session": "session-10",
+      "path": "session-10/labs/cron-at/portal.json"
+    },
+    {
       "key": "scheduling-tasks",
       "session": "session-10",
       "path": "session-10/labs/scheduling-tasks/portal.json"
+    },
+    {
+      "key": "timers-tmpfiles",
+      "session": "session-10",
+      "path": "session-10/labs/timers-tmpfiles/portal.json"
     },
     {
       "key": "rsyslog-journal",

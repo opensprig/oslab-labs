@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "nmcli-connection",
+  "title": "Configure a Static Connection with nmcli",
+  "instructions": "Create a network connection with a static address using nmcli, add DNS settings and a second address, bring it up and read its configuration. The lab uses a dummy network device, so the real network of servera is not changed. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start nmcli-connection` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup removed any earlier profile named `labdummy`. You will create the new profile for a **dummy** interface, which does not carry traffic and cannot break the connection to servera.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start nmcli-connection\nssh servera"
+    },
+    {
+      "id": "add",
+      "title": "Create the connection labdummy on the dummy interface dummy0 with address 10.99.0.10/24",
+      "details": "NetworkManager stores each configuration as a **connection profile**. `nmcli connection add` creates one. You need a type (`dummy`), an interface name (`ifname dummy0`), a profile name (`con-name labdummy`), a manual IPv4 method and the address.\n\nUse `sudo`. The prefix `/24` is the netmask in short form (255.255.255.0).",
+      "hint": "nmcli connection add type dummy ...",
+      "solution": "sudo nmcli connection add type dummy ifname dummy0 con-name labdummy ipv4.method manual ipv4.addresses 10.99.0.10/24\nnmcli connection show"
+    },
+    {
+      "id": "dns",
+      "title": "Set the DNS server 10.99.0.53 and the search domain lab.example.com",
+      "details": "Name resolution settings belong to the profile too. Use `nmcli connection modify labdummy` with `ipv4.dns` for the server and `ipv4.dns-search` for the search domain. Modify only changes the saved profile: the running interface is not touched until you bring the connection up again.",
+      "hint": "nmcli connection modify NAME ipv4.dns ... ipv4.dns-search ...",
+      "solution": "sudo nmcli connection modify labdummy ipv4.dns 10.99.0.53 ipv4.dns-search lab.example.com\nnmcli -g ipv4.dns,ipv4.dns-search connection show labdummy"
+    },
+    {
+      "id": "second",
+      "title": "Add a second address 10.99.0.11/24",
+      "details": "A profile can hold several addresses. To **add** one without replacing the first, put a plus sign in front of the property name: `+ipv4.addresses`. Without the plus, the new address would replace the old one.",
+      "hint": "+ipv4.addresses ADDRESS",
+      "solution": "sudo nmcli connection modify labdummy +ipv4.addresses 10.99.0.11/24\nnmcli -g ipv4.addresses connection show labdummy"
+    },
+    {
+      "id": "up",
+      "title": "Activate labdummy and check the address on dummy0",
+      "details": "Changes in a profile become active when you bring the connection **up**. Run `sudo nmcli connection up labdummy` and look at the interface with `ip -4 addr show dummy0`: both addresses should be listed.",
+      "hint": "nmcli connection up NAME",
+      "solution": "sudo nmcli connection up labdummy\nip -4 addr show dummy0"
+    },
+    {
+      "id": "auto",
+      "title": "Turn off automatic start for labdummy",
+      "details": "By default a profile starts by itself at boot (`connection.autoconnect yes`). This lab profile should not. Set `connection.autoconnect` to `no` and read it back with `nmcli -g connection.autoconnect connection show labdummy`.",
+      "hint": "connection.autoconnect no",
+      "solution": "sudo nmcli connection modify labdummy connection.autoconnect no\nnmcli -g connection.autoconnect connection show labdummy"
+    },
+    {
+      "id": "save",
+      "title": "Save the IPv4 settings of the profile in ~/nm-show.txt",
+      "details": "Save the output of `nmcli -f ipv4 connection show labdummy` in `/home/student/nm-show.txt` (also written `~/nm-show.txt`). The `-f` option limits the output to one group of properties.",
+      "hint": "nmcli -f ipv4 connection show NAME",
+      "solution": "nmcli -f ipv4 connection show labdummy > ~/nm-show.txt\ncat ~/nm-show.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade nmcli-connection` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish nmcli-connection` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade nmcli-connection"
+    }
+  ]
+}

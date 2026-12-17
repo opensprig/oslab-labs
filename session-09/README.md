@@ -4,9 +4,13 @@ Topics: IP addresses, NetworkManager, nmcli, hostname, DNS and /etc/hosts. Origi
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `network-config` | graded | servera |
+| `nmcli-connection` | guided | servera |
+| `hostname-resolution` | guided | servera |
 
 ```
 oslab start network-config

@@ -4,9 +4,13 @@ Topics: systemd units, systemctl, enabling, masking and troubleshooting services
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `systemd-services` | graded | servera |
+| `service-control` | guided | servera |
+| `custom-unit` | guided | servera |
 
 ```
 oslab start systemd-services

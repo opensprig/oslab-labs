@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "timers-tmpfiles",
+  "title": "Use systemd Timers and Temporary File Rules",
+  "instructions": "Run a script from a systemd timer, list the timers and use a tmpfiles.d rule to create and clean a directory. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start timers-tmpfiles` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the script `/usr/local/bin/labtick.sh`, which adds a line to `/var/log/labtick.log`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start timers-tmpfiles\nssh servera"
+    },
+    {
+      "id": "service",
+      "title": "Create /etc/systemd/system/labtick.service that runs labtick.sh once",
+      "details": "A timer does not run a program itself: it **starts a service** with the same name. So first write the service. A job that runs once and ends uses `Type=oneshot`.\n\nCreate `/etc/systemd/system/labtick.service` with a `[Unit]` description and a `[Service]` section with `Type=oneshot` and `ExecStart=/usr/local/bin/labtick.sh`. It needs no `[Install]` section, because the timer starts it.",
+      "hint": "Type=oneshot, ExecStart=full path.",
+      "solution": "sudo tee /etc/systemd/system/labtick.service <<'EOF'\n[Unit]\nDescription=Lab tick\n\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/labtick.sh\nEOF"
+    },
+    {
+      "id": "timer",
+      "title": "Create /etc/systemd/system/labtick.timer that runs it every 2 minutes",
+      "details": "The timer unit has a `[Timer]` section that says **when**. `OnBootSec=1min` runs it one minute after boot, and `OnUnitActiveSec=2min` repeats it two minutes after each run. The `[Install]` section uses `WantedBy=timers.target`.\n\nName the file `labtick.timer` so it matches the service.",
+      "hint": "[Timer], [Install] with timers.target.",
+      "solution": "sudo tee /etc/systemd/system/labtick.timer <<'EOF'\n[Unit]\nDescription=Run labtick every 2 minutes\n\n[Timer]\nOnBootSec=1min\nOnUnitActiveSec=2min\n\n[Install]\nWantedBy=timers.target\nEOF"
+    },
+    {
+      "id": "enable",
+      "title": "Reload systemd and enable and start labtick.timer",
+      "details": "Run `sudo systemctl daemon-reload`, then enable **the timer** (not the service) and start it in one command: `sudo systemctl enable --now labtick.timer`.\n\nAfter a few minutes `sudo cat /var/log/labtick.log` shows the lines written by the service.",
+      "hint": "systemctl enable --now NAME.timer",
+      "solution": "sudo systemctl daemon-reload\nsudo systemctl enable --now labtick.timer\nsystemctl is-active labtick.timer"
+    },
+    {
+      "id": "list",
+      "title": "Save the timer list for labtick in ~/timers.txt",
+      "details": "`systemctl list-timers` shows each timer, when it runs next, when it ran last and which unit it starts. Add `--all` to include inactive timers, and give the name of one timer to filter.\n\nSave the output for `labtick.timer` in `/home/student/timers.txt` (also written `~/timers.txt`).",
+      "hint": "systemctl list-timers --all labtick.timer",
+      "solution": "systemctl list-timers --all labtick.timer > ~/timers.txt\ncat ~/timers.txt"
+    },
+    {
+      "id": "tmpfiles",
+      "title": "Create a tmpfiles.d rule for /run/labtmp (mode 0750, owner student, cleaned after 1 day)",
+      "details": "Files in `/etc/tmpfiles.d/` describe directories and files that systemd must **create** at boot and **clean** when they get old. A line is: **type, path, mode, user, group, age**. The type `d` creates a directory.\n\nCreate `/etc/tmpfiles.d/labtmp.conf` with:\n\n`d /run/labtmp 0750 student student 1d`\n\nThen apply it with `sudo systemd-tmpfiles --create`, and check with `ls -ld /run/labtmp`.",
+      "hint": "type path mode user group age",
+      "solution": "echo 'd /run/labtmp 0750 student student 1d' | sudo tee /etc/tmpfiles.d/labtmp.conf\nsudo systemd-tmpfiles --create\nls -ld /run/labtmp"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade timers-tmpfiles` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish timers-tmpfiles` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade timers-tmpfiles"
+    }
+  ]
+}

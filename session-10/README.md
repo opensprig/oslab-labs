@@ -4,9 +4,13 @@ Topics: at, cron, systemd timers and temporary file management. Original labs wr
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `scheduling-tasks` | graded | servera |
+| `cron-at` | guided | servera |
+| `timers-tmpfiles` | guided | servera |
 
 ```
 oslab start scheduling-tasks

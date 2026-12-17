@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "custom-unit",
+  "title": "Write a Service Unit and a Drop-in Override",
+  "instructions": "Write your own systemd service unit, start and enable it, add a drop-in file that makes it restart automatically, and test that restart. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start custom-unit` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the program `/usr/local/bin/labhello.sh`, which writes a line to `/var/log/labhello.log` every 5 seconds. There is no unit for it yet.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start custom-unit\nssh servera"
+    },
+    {
+      "id": "unit",
+      "title": "Create /etc/systemd/system/labhello.service for /usr/local/bin/labhello.sh",
+      "details": "A service unit file has three sections. `[Unit]` describes it (`Description=`). `[Service]` says what to run (`ExecStart=` with the full path of the program). `[Install]` says when to enable it (`WantedBy=multi-user.target`, the normal multi-user boot target).\n\nCreate the file `/etc/systemd/system/labhello.service` with `sudo vim` (or `sudo tee`) with those three sections, a description of your own, and `ExecStart=/usr/local/bin/labhello.sh`.",
+      "hint": "Admin units live in /etc/systemd/system.",
+      "solution": "sudo tee /etc/systemd/system/labhello.service <<'EOF'\n[Unit]\nDescription=Lab hello logger\n\n[Service]\nExecStart=/usr/local/bin/labhello.sh\n\n[Install]\nWantedBy=multi-user.target\nEOF"
+    },
+    {
+      "id": "start-svc",
+      "title": "Reload systemd and start labhello.service",
+      "details": "systemd reads unit files once and keeps them in memory. After you create or change one, tell it to read the files again with `sudo systemctl daemon-reload`. Then start the service and check that it runs.",
+      "hint": "systemctl daemon-reload, then start.",
+      "solution": "sudo systemctl daemon-reload\nsudo systemctl start labhello\nsystemctl status labhello"
+    },
+    {
+      "id": "enable",
+      "title": "Enable labhello.service for the next boot",
+      "details": "Use `systemctl enable` so the service also starts at boot. The `[Install]` section decides where the link is made. Confirm with `systemctl is-enabled labhello`.",
+      "hint": "sudo systemctl enable labhello",
+      "solution": "sudo systemctl enable labhello\nsystemctl is-enabled labhello"
+    },
+    {
+      "id": "dropin",
+      "title": "Add a drop-in file that sets Restart=always and RestartSec=2",
+      "details": "Do not edit the original unit to change a setting. A **drop-in** file in `/etc/systemd/system/labhello.service.d/` adds or overrides settings and survives package updates.\n\nCreate the directory, and in it a file named `restart.conf` with a `[Service]` section that contains `Restart=always` and `RestartSec=2`. (`sudo systemctl edit labhello` creates such a file for you in an editor.) Then run `sudo systemctl daemon-reload` and `sudo systemctl restart labhello`.",
+      "hint": "A drop-in file ends in .conf.",
+      "solution": "sudo mkdir -p /etc/systemd/system/labhello.service.d\nsudo tee /etc/systemd/system/labhello.service.d/restart.conf <<'EOF'\n[Service]\nRestart=always\nRestartSec=2\nEOF\nsudo systemctl daemon-reload\nsudo systemctl restart labhello"
+    },
+    {
+      "id": "test",
+      "title": "Kill the main process and watch systemd restart it",
+      "details": "Make the service fail on purpose: `sudo systemctl kill -s KILL labhello` sends signal 9 to its process. Because of `Restart=always`, systemd starts it again after two seconds.\n\nWait a few seconds, then check that it is `active` again. `systemctl show labhello -p NRestarts` counts the restarts.",
+      "hint": "systemctl kill --signal KILL NAME",
+      "solution": "sudo systemctl kill -s KILL labhello\nsleep 4\nsystemctl status labhello\nsystemctl show labhello -p NRestarts"
+    },
+    {
+      "id": "save",
+      "title": "Save the full unit, including the drop-in, in ~/labhello-unit.txt",
+      "details": "`systemctl cat NAME` prints the unit file **and** every drop-in, in the order systemd applies them. Save its output in `/home/student/labhello-unit.txt` (also written `~/labhello-unit.txt`). It should show both the original and the override.",
+      "hint": "systemctl cat labhello > file",
+      "solution": "systemctl cat labhello > ~/labhello-unit.txt\ncat ~/labhello-unit.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade custom-unit` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish custom-unit` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade custom-unit"
+    }
+  ]
+}

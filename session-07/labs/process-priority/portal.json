@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "process-priority",
+  "title": "Monitor System Load and Set Process Priority",
+  "instructions": "Find the process that uses the most CPU, start a command with a lower priority, change the priority of running processes and read the system load. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start process-priority` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup started three background scripts as `student`: `labburn-a` (uses a lot of CPU), `labburn-b` and `labburn-c` (use a little).",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start process-priority\nssh servera"
+    },
+    {
+      "id": "top",
+      "title": "Find the process that uses the most CPU and save its PID in ~/top-cpu.pid",
+      "details": "Run `top` (press `q` to quit) or `ps aux --sort=-%cpu | head` and look at the **%CPU** column. One of the three `labburn` scripts uses far more CPU than the others.\n\nSave **only the PID** of that process in `/home/student/top-cpu.pid` (also written `~/top-cpu.pid`).",
+      "hint": "ps aux --sort=-%cpu | head -5",
+      "solution": "ps aux --sort=-%cpu | head -5\npgrep -x labburn-a > ~/top-cpu.pid\ncat ~/top-cpu.pid"
+    },
+    {
+      "id": "nice10",
+      "title": "Start sleep 4001 in the background with niceness 10",
+      "details": "The **niceness** of a process ranges from -20 (highest priority) to 19 (lowest). A normal command starts at 0. `nice -n 10 COMMAND` starts it with niceness 10, so it gives way to other work.\n\nStart `sleep 4001` that way in the background (`&`) and check the `NI` column with `ps -o pid,ni,cmd -C sleep`.",
+      "hint": "nice -n 10 command &",
+      "solution": "nice -n 10 sleep 4001 &\nps -o pid,ni,cmd -C sleep"
+    },
+    {
+      "id": "renice-b",
+      "title": "Change the niceness of labburn-b to 19",
+      "details": "`renice` changes the niceness of a process that is already running. A normal user may only **raise** the niceness (lower the priority) of their own processes, so this needs no `sudo`.\n\nFind the PID of `labburn-b` (`pgrep -x labburn-b`) and give it niceness 19.",
+      "hint": "renice -n 19 -p PID",
+      "solution": "renice -n 19 -p $(pgrep -x labburn-b)\nps -o pid,ni,cmd -p $(pgrep -x labburn-b)"
+    },
+    {
+      "id": "renice-c",
+      "title": "Give labburn-c a niceness of -5",
+      "details": "A **negative** niceness gives a process more CPU time, so only root may set it. Use `sudo renice`. The option `-n` takes the new value, and a leading minus is part of the number: `-n -5`.\n\nCheck the result with `ps -o pid,ni,cmd -p PID`.",
+      "hint": "sudo renice -n -5 -p PID",
+      "solution": "sudo renice -n -5 -p $(pgrep -x labburn-c)\nps -o pid,ni,cmd -p $(pgrep -x labburn-c)"
+    },
+    {
+      "id": "load",
+      "title": "Save the output of uptime in ~/load.txt",
+      "details": "The **load average** shows how many processes wanted the CPU over the last 1, 5 and 15 minutes. `uptime` prints it. Save the output of the command in `/home/student/load.txt` (also written `~/load.txt`).\n\nWith one busy script on a one-CPU machine you should see a load average near 1.",
+      "hint": "uptime > file",
+      "solution": "uptime > ~/load.txt\ncat ~/load.txt"
+    },
+    {
+      "id": "kill-a",
+      "title": "Stop the CPU-heavy labburn-a process",
+      "details": "Now that you have found the busy process, end it with `kill` using its PID, as you saved in `~/top-cpu.pid`.\n\nLeave `labburn-b` and `labburn-c` running with the priorities you gave them. Run `top` again: the load should drop.",
+      "hint": "kill $(cat ~/top-cpu.pid)",
+      "solution": "kill $(cat ~/top-cpu.pid)\npgrep -a labburn"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade process-priority` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish process-priority` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade process-priority"
+    }
+  ]
+}

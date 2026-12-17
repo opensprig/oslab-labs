@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "service-control",
+  "title": "Start, Enable and Mask Services with systemctl",
+  "instructions": "Start and enable a service, mask a service so that nothing can start it, find a failed unit and clear its failed state. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start service-control` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created three small services on servera: `labping.service` (writes the time to `/var/log/labping.log`), `labold.service` and `labbroken.service` (which always fails).",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start service-control\nssh servera"
+    },
+    {
+      "id": "start-svc",
+      "title": "Start labping.service",
+      "details": "A service is a program that systemd starts and watches. `systemctl start NAME` starts it **now**. Use `sudo`, because system services belong to root.\n\nAfter starting, check `systemctl status labping` (press `q` to leave it). It should be `active (running)`. Every five seconds it adds a line to `/var/log/labping.log`.",
+      "hint": "sudo systemctl start labping",
+      "solution": "sudo systemctl start labping\nsystemctl status labping\nsudo tail -n 3 /var/log/labping.log"
+    },
+    {
+      "id": "enable",
+      "title": "Enable labping.service so that it starts at boot",
+      "details": "Starting a service and enabling it are different things. `start` runs it now but forgets after a reboot. `enable` creates a link so that it starts at every boot. Enable `labping` (you can do both at once with `enable --now`).\n\nCheck with `systemctl is-enabled labping`, which should print `enabled`.",
+      "hint": "sudo systemctl enable labping",
+      "solution": "sudo systemctl enable labping\nsystemctl is-enabled labping"
+    },
+    {
+      "id": "mask",
+      "title": "Mask labold.service",
+      "details": "**Masking** links the unit to `/dev/null`, so it cannot be started by anyone or by another unit, not even by hand. It is stronger than `disable`.\n\nMask `labold`, then try `sudo systemctl start labold`: systemd refuses. Check with `systemctl is-enabled labold`, which prints `masked`.",
+      "hint": "sudo systemctl mask NAME",
+      "solution": "sudo systemctl mask labold\nsystemctl is-enabled labold\nsudo systemctl start labold"
+    },
+    {
+      "id": "failed",
+      "title": "List the failed units and save the failed service name in ~/failed.txt",
+      "details": "`systemctl --failed` shows units that ended with an error. One of the lab services failed when setup started it.\n\nFind it, and save its **unit name** (for example `name.service`) in `/home/student/failed.txt` (also written `~/failed.txt`). Look at its status with `systemctl status NAME` to see why it failed.",
+      "hint": "systemctl --failed",
+      "solution": "systemctl --failed\necho labbroken.service > ~/failed.txt"
+    },
+    {
+      "id": "reset",
+      "title": "Clear the failed state of labbroken.service",
+      "details": "A unit stays in the `failed` state until you clear it, even after the problem is fixed. `systemctl reset-failed NAME` removes the record.\n\nRun it for `labbroken` and check that `systemctl --failed` no longer lists it.",
+      "hint": "sudo systemctl reset-failed NAME",
+      "solution": "sudo systemctl reset-failed labbroken\nsystemctl --failed"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade service-control` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish service-control` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade service-control"
+    }
+  ]
+}

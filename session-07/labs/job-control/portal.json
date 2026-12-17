@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "job-control",
+  "title": "Run Jobs in the Background and Send Signals",
+  "instructions": "Start background jobs that survive a logout, suspend and resume a job, stop a process by name, stop every process of one user and look up signal numbers. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start job-control` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup started one `labsleep 3004` process as `student`, and three `labsleep` processes as the user `tester`. `labsleep` is a copy of the `sleep` command with another name, so it is easy to find with `ps`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start job-control\nssh servera"
+    },
+    {
+      "id": "nohup",
+      "title": "Start sleep 3001 in the background so that it survives a logout",
+      "details": "A normal background job (started with `&`) receives a hangup signal when you log out and stops. `nohup` makes the command ignore that signal.\n\nStart `sleep 3001` with `nohup` and put it in the background with `&`. Use `jobs` to see it and `ps -u student` to find it.",
+      "hint": "nohup COMMAND &",
+      "solution": "nohup sleep 3001 &\njobs\nps -u student -o pid,stat,cmd | grep '[s]leep 3001'"
+    },
+    {
+      "id": "suspend",
+      "title": "Run sleep 3002 in the foreground, suspend it with Ctrl+Z and resume it in the background",
+      "details": "Run `sleep 3002` normally, without `&`. Your terminal waits. Press **Ctrl+Z** to suspend (stop) the job: the shell prints `Stopped`. Then type `bg` to let it continue in the background.\n\n`jobs` shows the state: `Stopped` before `bg` and `Running` after it. Leave the job running.",
+      "hint": "Ctrl+Z suspends. bg resumes in the background.",
+      "solution": "sleep 3002\n# press Ctrl+Z, then:\nbg\njobs"
+    },
+    {
+      "id": "stop-student",
+      "title": "Stop the labsleep process that belongs to student",
+      "details": "Setup started `labsleep 3004` for you. Find it with `ps` or `pgrep -a labsleep`, and end it with `kill` (by PID) or `pkill` (by name). By default these send signal 15 (SIGTERM), which asks the process to stop politely.\n\nTake care to stop only that process. Do not touch the `sleep 3001` and `sleep 3002` jobs.",
+      "hint": "pgrep -a labsleep, then kill PID. Or pkill -u student labsleep.",
+      "solution": "pgrep -a labsleep\npkill -u student labsleep\npgrep -a labsleep"
+    },
+    {
+      "id": "stop-tester",
+      "title": "Stop every process of the user tester",
+      "details": "The user `tester` has three `labsleep` processes. To stop **all** processes of one user at once, use `pkill` with the user option (`-u`). You need `sudo`, because they belong to another user.\n\nDo not delete the account: only stop its processes. Confirm with `pgrep -u tester`, which should print nothing.",
+      "hint": "sudo pkill -u USER",
+      "solution": "pgrep -u tester -a\nsudo pkill -u tester\npgrep -u tester -a"
+    },
+    {
+      "id": "signals",
+      "title": "Save the numbers of the signals TERM, KILL and HUP in ~/signals.txt",
+      "details": "Each signal has a name and a number. `kill -l` lists them all, and `kill -l NAME` prints the number of one signal. You can give several names at once.\n\nSave the numbers of `TERM`, `KILL` and `HUP`, **in that order**, one per line, in `/home/student/signals.txt` (also written `~/signals.txt`). The file should hold three lines.",
+      "hint": "kill -l TERM KILL HUP",
+      "solution": "kill -l TERM KILL HUP > ~/signals.txt\ncat ~/signals.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade job-control` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish job-control` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade job-control"
+    }
+  ]
+}
