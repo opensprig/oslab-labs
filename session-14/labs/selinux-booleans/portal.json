@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "selinux-booleans",
+  "title": "Manage SELinux Booleans",
+  "instructions": "List SELinux booleans, change one for the running system only, change another permanently and tell the two apart with semanage. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start selinux-booleans` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed `policycoreutils-python-utils` and put the booleans `httpd_can_network_connect`, `httpd_enable_cgi` and `ftpd_anon_write` in their defaults.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start selinux-booleans\nssh servera"
+    },
+    {
+      "id": "list",
+      "title": "Save the httpd booleans in ~/httpd-bools.txt",
+      "details": "A **boolean** is an on/off switch in the policy that allows or blocks one kind of behaviour, for example whether a web server may connect to other network hosts. `getsebool -a` prints all of them as `name --> on|off`.\n\nSave only the booleans whose name starts with `httpd_` in `/home/student/httpd-bools.txt` (also written `~/httpd-bools.txt`).",
+      "hint": "getsebool -a | grep ^httpd_",
+      "solution": "getsebool -a | grep '^httpd_' > ~/httpd-bools.txt\nwc -l ~/httpd-bools.txt"
+    },
+    {
+      "id": "permanent",
+      "title": "Turn httpd_can_network_connect on permanently",
+      "details": "Many applications need a boolean changed. `setsebool NAME on` changes it for the **running** system only. With `-P` the change is also written to disk and survives a reboot (it takes a few seconds). Use `sudo`.\n\nTurn `httpd_can_network_connect` on with `-P`.",
+      "hint": "sudo setsebool -P NAME on",
+      "solution": "sudo setsebool -P httpd_can_network_connect on\ngetsebool httpd_can_network_connect"
+    },
+    {
+      "id": "runtime",
+      "title": "Turn ftpd_anon_write on for the running system only",
+      "details": "Now change a boolean **without** `-P`. The value is on now but returns to the default at the next boot. `semanage boolean -l` shows two values for each boolean in the form `(current , default)`: after your change `ftpd_anon_write` shows `(on , off)`.\n\nUse `sudo setsebool ftpd_anon_write on`.",
+      "hint": "setsebool NAME on, without -P",
+      "solution": "sudo setsebool ftpd_anon_write on\nsudo semanage boolean -l | grep ^ftpd_anon_write"
+    },
+    {
+      "id": "off",
+      "title": "Turn httpd_enable_cgi off permanently",
+      "details": "A boolean can also be switched **off**. `httpd_enable_cgi` is on by default. Turn it off with `sudo setsebool -P httpd_enable_cgi off` and check the result with `getsebool`.",
+      "hint": "sudo setsebool -P httpd_enable_cgi off",
+      "solution": "sudo setsebool -P httpd_enable_cgi off\ngetsebool httpd_enable_cgi"
+    },
+    {
+      "id": "local",
+      "title": "Save the booleans you changed locally in ~/bools-local.txt",
+      "details": "`semanage boolean -l -C` lists only the booleans whose permanent value is **different from the default**. It is the quickest way to review what an administrator has changed.\n\nSave its output in `/home/student/bools-local.txt` (also written `~/bools-local.txt`). It should include the two permanent changes you made.",
+      "hint": "semanage boolean -l -C",
+      "solution": "sudo semanage boolean -l -C > ~/bools-local.txt\ncat ~/bools-local.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade selinux-booleans` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish selinux-booleans` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade selinux-booleans"
+    }
+  ]
+}

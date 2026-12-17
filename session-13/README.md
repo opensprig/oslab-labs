@@ -4,9 +4,13 @@ Topics: SELinux modes, labels, file contexts, semanage fcontext and restorecon. 
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `selinux-contexts` | graded | servera |
+| `selinux-modes` | guided | servera |
+| `selinux-restorecon` | guided | servera |
 
 ```
 oslab start selinux-contexts

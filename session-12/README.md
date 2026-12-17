@@ -4,9 +4,13 @@ Topics: persistent journal storage, time zones, NTP and chrony. Original labs wr
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `journal-and-time` | graded | servera |
+| `journal-maintenance` | guided | servera |
+| `chrony-time` | guided | servera |
 
 ```
 oslab start journal-and-time

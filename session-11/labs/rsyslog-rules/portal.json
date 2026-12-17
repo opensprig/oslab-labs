@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "key": "rsyslog-rules",
+  "title": "Route Messages with rsyslog and Rotate the Log",
+  "instructions": "Write rsyslog rules that send messages of one facility to different files by priority, test them with logger, and set up log rotation for the new file. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start rsyslog-rules` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed `rsyslog` and `logrotate` and removed earlier lab rules.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start rsyslog-rules\nssh servera"
+    },
+    {
+      "id": "all",
+      "title": "Write all local6 messages to /var/log/lab6.log",
+      "details": "An rsyslog rule is `selector action`. The selector is `facility.priority`. `local6.*` means every priority of the facility `local6` (one of eight facilities, `local0` to `local7`, kept free for your own programs). The action is a file name.\n\nCreate `/etc/rsyslog.d/lab6.conf` (use `sudo vim` or `sudo tee`) with the line `local6.*   /var/log/lab6.log`. Then restart `rsyslog`.",
+      "hint": "local6.*   /var/log/lab6.log",
+      "solution": "echo 'local6.*    /var/log/lab6.log' | sudo tee /etc/rsyslog.d/lab6.conf\nsudo systemctl restart rsyslog"
+    },
+    {
+      "id": "err",
+      "title": "Also write local6 messages of priority err and worse to /var/log/lab6-err.log",
+      "details": "A priority in the selector means **that priority and higher**. `local6.err` matches `err`, `crit`, `alert` and `emerg`, but not `warning` or `info`.\n\nAdd a second line to the same file: `local6.err   /var/log/lab6-err.log`. Restart `rsyslog` again so the new rule is read.",
+      "hint": "local6.err   /var/log/lab6-err.log",
+      "solution": "echo 'local6.err    /var/log/lab6-err.log' | sudo tee -a /etc/rsyslog.d/lab6.conf\nsudo systemctl restart rsyslog"
+    },
+    {
+      "id": "test",
+      "title": "Send one local6.info and one local6.err message with logger",
+      "details": "`logger -p FACILITY.PRIORITY \"text\"` sends a message with the facility and priority you choose.\n\nSend `lab6 info message` with `local6.info` and `lab6 error message` with `local6.err`. Then read both files with `sudo cat`: the info message must appear **only** in `lab6.log`, the error message in **both** files.",
+      "hint": "logger -p local6.info \"text\"",
+      "solution": "logger -p local6.info 'lab6 info message'\nlogger -p local6.err 'lab6 error message'\nsudo cat /var/log/lab6.log\nsudo cat /var/log/lab6-err.log"
+    },
+    {
+      "id": "rotate",
+      "title": "Create /etc/logrotate.d/lab6 to rotate lab6.log weekly and keep 4 copies",
+      "details": "Log files grow. `logrotate` renames old logs, starts a new one and deletes the oldest. A file in `/etc/logrotate.d/` has the path of the log and then settings in braces:\n\n`/var/log/lab6.log {`\n`    weekly`\n`    rotate 4`\n`    compress`\n`    missingok`\n`}`\n\nCreate it with `sudo tee`. Test it with `sudo logrotate -d /etc/logrotate.d/lab6` (the `-d` option only shows what would happen).",
+      "hint": "path { weekly rotate 4 }",
+      "solution": "sudo tee /etc/logrotate.d/lab6 <<'EOF'\n/var/log/lab6.log {\n    weekly\n    rotate 4\n    compress\n    missingok\n}\nEOF\nsudo logrotate -d /etc/logrotate.d/lab6"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade rsyslog-rules` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish rsyslog-rules` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade rsyslog-rules"
+    }
+  ]
+}

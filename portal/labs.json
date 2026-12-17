@@ -157,9 +157,24 @@
       "path": "session-10/labs/timers-tmpfiles/portal.json"
     },
     {
+      "key": "journal-filters",
+      "session": "session-11",
+      "path": "session-11/labs/journal-filters/portal.json"
+    },
+    {
       "key": "rsyslog-journal",
       "session": "session-11",
       "path": "session-11/labs/rsyslog-journal/portal.json"
+    },
+    {
+      "key": "rsyslog-rules",
+      "session": "session-11",
+      "path": "session-11/labs/rsyslog-rules/portal.json"
+    },
+    {
+      "key": "chrony-time",
+      "session": "session-12",
+      "path": "session-12/labs/chrony-time/portal.json"
     },
     {
       "key": "journal-and-time",
@@ -167,9 +182,34 @@
       "path": "session-12/labs/journal-and-time/portal.json"
     },
     {
+      "key": "journal-maintenance",
+      "session": "session-12",
+      "path": "session-12/labs/journal-maintenance/portal.json"
+    },
+    {
       "key": "selinux-contexts",
       "session": "session-13",
       "path": "session-13/labs/selinux-contexts/portal.json"
+    },
+    {
+      "key": "selinux-modes",
+      "session": "session-13",
+      "path": "session-13/labs/selinux-modes/portal.json"
+    },
+    {
+      "key": "selinux-restorecon",
+      "session": "session-13",
+      "path": "session-13/labs/selinux-restorecon/portal.json"
+    },
+    {
+      "key": "selinux-booleans",
+      "session": "session-14",
+      "path": "session-14/labs/selinux-booleans/portal.json"
+    },
+    {
+      "key": "selinux-denials",
+      "session": "session-14",
+      "path": "session-14/labs/selinux-denials/portal.json"
     },
     {
       "key": "selinux-troubleshooting",

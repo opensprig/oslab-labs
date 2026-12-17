@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "selinux-restorecon",
+  "title": "Move, Copy and Restore SELinux File Labels",
+  "instructions": "See that a moved file keeps its old label, fix it with restorecon, see that a copied file gets the label of its new folder, and read the default rule. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start selinux-restorecon` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the folder `/srv/web3` with a default rule that labels it `httpd_sys_content_t`, and the files `/tmp/page.html` and `/tmp/page2.html` (labelled `user_tmp_t`).",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start selinux-restorecon\nssh servera"
+    },
+    {
+      "id": "move",
+      "title": "Move /tmp/page.html into /srv/web3",
+      "details": "Use `sudo mv` to move `/tmp/page.html` to `/srv/web3/page.html`. A **move** on the same file system only renames the file, so the file keeps the label it had: `user_tmp_t`. That is the wrong label for web content.\n\nLook at it with `ls -Z /srv/web3` before you go on.",
+      "hint": "sudo mv /tmp/page.html /srv/web3/",
+      "solution": "sudo mv /tmp/page.html /srv/web3/\nls -Z /srv/web3"
+    },
+    {
+      "id": "restore",
+      "title": "Repair the labels in /srv/web3 with restorecon",
+      "details": "`restorecon` sets the label of files to the one the **default rules** give them. For `/srv/web3` the rule says `httpd_sys_content_t`. Use `sudo restorecon -Rv /srv/web3`: `-R` goes through the folder tree and `-v` prints each change.\n\nThe output shows `... from user_tmp_t to httpd_sys_content_t`.",
+      "hint": "sudo restorecon -Rv /srv/web3",
+      "solution": "sudo restorecon -Rv /srv/web3\nls -Z /srv/web3"
+    },
+    {
+      "id": "copy",
+      "title": "Copy /tmp/page2.html into /srv/web3 with cp",
+      "details": "A **copy** creates a **new** file, and a new file gets the label of the folder it is created in. So `sudo cp /tmp/page2.html /srv/web3/` gives `httpd_sys_content_t` without any repair.\n\nCheck with `ls -Z /srv/web3`: both files now have the right type.",
+      "hint": "sudo cp SOURCE DIRECTORY/",
+      "solution": "sudo cp /tmp/page2.html /srv/web3/\nls -Z /srv/web3"
+    },
+    {
+      "id": "list",
+      "title": "Save the listing with labels of /srv/web3 in ~/labels.txt",
+      "details": "Save the output of `ls -lZ /srv/web3` in `/home/student/labels.txt` (also written `~/labels.txt`). You need `sudo`, because the folder belongs to root and normal users cannot read its security details.",
+      "hint": "sudo ls -lZ /srv/web3",
+      "solution": "sudo ls -lZ /srv/web3 > ~/labels.txt\ncat ~/labels.txt"
+    },
+    {
+      "id": "rule",
+      "title": "Save the default rule for /srv/web3 in ~/rule.txt",
+      "details": "`semanage fcontext -l` lists all default rules. The output is long, so filter it: `sudo semanage fcontext -l | grep web3`. The line shows the path pattern `/srv/web3(/.*)?`, the object type and the label.\n\nSave that line in `/home/student/rule.txt` (also written `~/rule.txt`).",
+      "hint": "semanage fcontext -l | grep web3",
+      "solution": "sudo semanage fcontext -l | grep web3 > ~/rule.txt\ncat ~/rule.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade selinux-restorecon` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish selinux-restorecon` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade selinux-restorecon"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "selinux-denials",
+  "title": "Find an SELinux Denial in the Audit Log and Fix It",
+  "instructions": "A web page returns 403 Forbidden although its file permissions are correct. Find the SELinux denial in the audit log, read the types in it, repair the label permanently and test the page. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start selinux-denials` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed and started Apache, published the folder `/srv/blog` at `http://localhost/blog/`, and requested the page once, which SELinux blocked. The file permissions are correct.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start selinux-denials\nssh servera"
+    },
+    {
+      "id": "symptom",
+      "title": "Request http://localhost/blog/ with curl and confirm the 403 error",
+      "details": "Run `curl -i http://localhost/blog/`. The first line of the answer is `HTTP/1.1 403 Forbidden`. File permissions allow reading (`ls -l /srv/blog` shows read access for everyone), and Apache's own configuration allows the directory (`Require all granted`). When both are right, suspect SELinux.\n\nThere is nothing to save in this step.",
+      "hint": "curl -i URL",
+      "solution": "curl -i http://localhost/blog/\nls -l /srv/blog"
+    },
+    {
+      "id": "avc",
+      "title": "Find the denial in the audit log and save it in ~/avc.txt",
+      "details": "SELinux writes every denial to the audit log as an **AVC** message. Search for them with `sudo ausearch -m avc -ts recent`. (`-m avc` selects the message type, `-ts recent` means the last ten minutes.) Look for `comm=\"httpd\"` and `denied { getattr }` or `{ read }`.\n\nSave the output in `/home/student/avc.txt` (also written `~/avc.txt`). If it is empty, request the page again with `curl` and search again.",
+      "hint": "sudo ausearch -m avc -ts recent",
+      "solution": "sudo ausearch -m avc -ts recent > ~/avc.txt\ncat ~/avc.txt"
+    },
+    {
+      "id": "type",
+      "title": "Write the target type of the denied file in ~/denied-type.txt",
+      "details": "An AVC message contains `scontext=` (the **source**: who asked, here `httpd_t`) and `tcontext=` (the **target**: the object, with its type as the third part, like `something_t`). The target type of `/srv/blog/index.html` is the wrong label.\n\nWrite **only that type name** (for example `name_t`) in `/home/student/denied-type.txt` (also written `~/denied-type.txt`).",
+      "hint": "Look at tcontext= in avc.txt.",
+      "solution": "grep -o 'tcontext=[^ ]*' ~/avc.txt | head -1\nsudo ls -Zd /srv/blog\n# write the type name (third part of the context) into the file\necho TYPE > ~/denied-type.txt   # replace TYPE with the real type name"
+    },
+    {
+      "id": "fix",
+      "title": "Label /srv/blog and its content httpd_sys_content_t permanently",
+      "details": "Make the fix permanent in two steps. First add a **default rule** with `semanage fcontext -a -t httpd_sys_content_t \"/srv/blog(/.*)?\"` (the pattern covers the folder and everything below it). A rule alone does not change existing files, so second apply it with `restorecon -Rv /srv/blog`.\n\nDo not use `chcon`: its change would be lost at the next relabel.",
+      "hint": "semanage fcontext, then restorecon.",
+      "solution": "sudo semanage fcontext -a -t httpd_sys_content_t '/srv/blog(/.*)?'\nsudo restorecon -Rv /srv/blog\nls -Zd /srv/blog"
+    },
+    {
+      "id": "test",
+      "title": "Request the page again and check that it works",
+      "details": "Run `curl http://localhost/blog/` again. It should print `blog page`, which is the content of the file. SELinux stayed in enforcing mode the whole time: you fixed the **label**, you did not turn off protection.",
+      "hint": "curl http://localhost/blog/",
+      "solution": "curl http://localhost/blog/"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade selinux-denials` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish selinux-denials` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade selinux-denials"
+    }
+  ]
+}

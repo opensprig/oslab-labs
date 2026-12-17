@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "key": "journal-maintenance",
+  "title": "Read and Maintain the Journal",
+  "instructions": "Check how much space the journal uses, list the boots it contains, shrink it, let a normal user read it and save recent messages. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start journal-maintenance` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup removed earlier lab files and removed `student` from the group `systemd-journal` if it was a member.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start journal-maintenance\nssh servera"
+    },
+    {
+      "id": "usage",
+      "title": "Save the disk space used by the journal in ~/disk-usage.txt",
+      "details": "`journalctl --disk-usage` prints how much space the archived and active journal files use. Save its output in `/home/student/disk-usage.txt` (also written `~/disk-usage.txt`). You need `sudo` to count all files.",
+      "hint": "journalctl --disk-usage",
+      "solution": "sudo journalctl --disk-usage > ~/disk-usage.txt\ncat ~/disk-usage.txt"
+    },
+    {
+      "id": "boots",
+      "title": "Save the list of boots in ~/boots.txt",
+      "details": "The journal can keep messages of several boots (if it is stored on disk). `journalctl --list-boots` lists them with an index (`0` is the current boot, `-1` the one before) and their time range.\n\nSave the list in `/home/student/boots.txt` (also written `~/boots.txt`). With a volatile journal there may be only one line.",
+      "hint": "journalctl --list-boots",
+      "solution": "sudo journalctl --list-boots --no-pager > ~/boots.txt\ncat ~/boots.txt"
+    },
+    {
+      "id": "vacuum",
+      "title": "Shrink the archived journal to 100 MB and save the result in ~/vacuum.txt",
+      "details": "To free space you can delete old archived journal files: `journalctl --vacuum-size=100M` keeps at most 100 MB of archives. (`--vacuum-time=2weeks` deletes by age instead.) Both only remove **archived** files, not the active journal.\n\nRun the command with `sudo` and save its output in `/home/student/vacuum.txt` (also written `~/vacuum.txt`). It prints how much it freed, even if that was nothing.",
+      "hint": "sudo journalctl --vacuum-size=100M",
+      "solution": "sudo journalctl --vacuum-size=100M 2>&1 | tee ~/vacuum.txt"
+    },
+    {
+      "id": "group",
+      "title": "Let student read the whole journal without sudo",
+      "details": "Only root and members of the groups `systemd-journal`, `adm` and `wheel` can read the full journal. Add `student` to `systemd-journal` as a **supplementary** group, with the option that appends (`-aG`).\n\nThe new group applies from the next login, so log out and in again, or run `newgrp systemd-journal`, before you try `journalctl` without `sudo`.",
+      "hint": "usermod -aG systemd-journal student",
+      "solution": "sudo usermod -aG systemd-journal student\nid student"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade journal-maintenance` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish journal-maintenance` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade journal-maintenance"
+    }
+  ]
+}

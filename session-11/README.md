@@ -4,9 +4,13 @@ Topics: syslog architecture, rsyslog rules, the systemd journal and journalctl. 
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `rsyslog-journal` | graded | servera |
+| `journal-filters` | guided | servera |
+| `rsyslog-rules` | guided | servera |
 
 ```
 oslab start rsyslog-journal

@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "chrony-time",
+  "title": "Check and Configure Time Synchronization with chrony",
+  "instructions": "Read the time and synchronization state, change the chrony settings for stepping the clock and for acting as a server, and read the chrony status commands. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start chrony-time` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed `chrony`, started `chronyd` and restored a clean copy of `/etc/chrony.conf` (the original is kept in `/var/lib/lab-chrony.conf.orig`).",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start chrony-time\nssh servera"
+    },
+    {
+      "id": "timedate",
+      "title": "Save the output of timedatectl in ~/timedate.txt",
+      "details": "`timedatectl` shows the local time, the UTC time, the time zone, whether the clock is **synchronized**, and whether the NTP service is active.\n\nSave its output in `/home/student/timedate.txt` (also written `~/timedate.txt`) and read the line `System clock synchronized`.",
+      "hint": "timedatectl > file",
+      "solution": "timedatectl > ~/timedate.txt\ncat ~/timedate.txt"
+    },
+    {
+      "id": "tracking",
+      "title": "Save the output of chronyc tracking in ~/tracking.txt",
+      "details": "`chronyc tracking` shows how far the system clock is from the reference, the stratum and the last update. The line `Leap status` should say `Normal` once the clock is in sync.\n\nSave the output in `/home/student/tracking.txt` (also written `~/tracking.txt`).",
+      "hint": "chronyc tracking",
+      "solution": "chronyc tracking > ~/tracking.txt\ncat ~/tracking.txt"
+    },
+    {
+      "id": "sources",
+      "title": "Save the output of chronyc sources -v in ~/sources.txt",
+      "details": "`chronyc sources -v` lists the time servers chronyd uses. The `-v` option prints a legend explaining the symbols. The one with `*` in the first columns is the source the clock follows.\n\nSave the output in `/home/student/sources.txt` (also written `~/sources.txt`).",
+      "hint": "chronyc sources -v",
+      "solution": "chronyc sources -v > ~/sources.txt\ncat ~/sources.txt"
+    },
+    {
+      "id": "makestep",
+      "title": "Let chronyd step the clock in the first 3 updates if it is off by more than 1 second",
+      "details": "Normally chrony changes the clock slowly. The `makestep` directive allows a quick jump at start-up: `makestep 1.0 3` means that, if the offset is more than **1.0** seconds, chrony may step the clock during the first **3** updates.\n\nMake sure `/etc/chrony.conf` has exactly this directive. If a `makestep` line exists, change it; otherwise add one.",
+      "hint": "makestep 1.0 3",
+      "solution": "grep makestep /etc/chrony.conf\nsudo sed -i -E 's/^makestep.*/makestep 1.0 3/' /etc/chrony.conf\ngrep makestep /etc/chrony.conf"
+    },
+    {
+      "id": "allow",
+      "title": "Let this server serve time to 172.25.250.0/24",
+      "details": "A chrony client can also be a time server for its network. The directive `allow SUBNET` lets clients from that subnet ask for the time. Add `allow 172.25.250.0/24` to `/etc/chrony.conf`, then restart `chronyd`.\n\nWithout a firewall rule for `ntp` (UDP 123) clients still could not connect, but the configuration is the first step.",
+      "hint": "allow 172.25.250.0/24",
+      "solution": "echo 'allow 172.25.250.0/24' | sudo tee -a /etc/chrony.conf\nsudo systemctl restart chronyd\nsystemctl is-active chronyd"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade chrony-time` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish chrony-time` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade chrony-time"
+    }
+  ]
+}
