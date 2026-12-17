@@ -4,9 +4,13 @@ Topics: RPM queries, installing and updating software with DNF, enabling reposit
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `rpm-dnf` | graded | servera |
+| `rpm-query` | guided | servera |
+| `dnf-history` | guided | servera |
 
 ```
 oslab start rpm-dnf

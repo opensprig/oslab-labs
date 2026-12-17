@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "key": "umask-defaults",
+  "title": "Set Default Permissions with umask",
+  "instructions": "See how the umask decides the permissions of new files and directories, change it for one command, make it permanent for one user and for all users. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start umask-defaults` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the user `dana` (password `redhat123`) and removed any earlier work in `~/umaskdemo`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start umask-defaults\nssh servera"
+    },
+    {
+      "id": "current",
+      "title": "Save your current umask in ~/umask.txt",
+      "details": "The umask is a set of permission bits that are **removed** from the default permissions of every new file (default 666) and directory (default 777).\n\nRun `umask` as `student` and save its output in `/home/student/umask.txt` (also written `~/umask.txt`). Look at the number: on RHEL a normal user gets `0002` (files 664, directories 775), and root gets `0022`.",
+      "hint": "Redirect the output of umask into the file.",
+      "solution": "umask > ~/umask.txt\ncat ~/umask.txt"
+    },
+    {
+      "id": "umask027",
+      "title": "With umask 027, create the file a.txt and the directory d in ~/umaskdemo",
+      "details": "Create the folder `~/umaskdemo`. Then, **in the same command line**, set `umask 027` and create the empty file `~/umaskdemo/a.txt` and the directory `~/umaskdemo/d`. Putting the commands in a subshell with parentheses keeps the change from affecting your terminal.\n\nWith umask 027 the file should end up as `-rw-r-----` (640) and the directory as `drwxr-x---` (750).",
+      "hint": "(umask 027; touch ...; mkdir ...)",
+      "solution": "mkdir ~/umaskdemo\n(umask 027; touch ~/umaskdemo/a.txt; mkdir ~/umaskdemo/d)\nls -ld ~/umaskdemo/a.txt ~/umaskdemo/d"
+    },
+    {
+      "id": "umask077",
+      "title": "With umask 077, create the file b.txt in ~/umaskdemo",
+      "details": "Repeat the idea with a stricter umask. Use a subshell with `umask 077` and create `~/umaskdemo/b.txt`. Only the owner should have access: mode 600.\n\nA umask of 077 removes every permission for the group and for others.",
+      "hint": "Same subshell idea, different umask.",
+      "solution": "(umask 077; touch ~/umaskdemo/b.txt)\nls -l ~/umaskdemo/b.txt"
+    },
+    {
+      "id": "dana",
+      "title": "Make umask 027 permanent for the user dana",
+      "details": "A user's own shell start-up file runs at each login. Add the line `umask 027` to `/home/dana/.bashrc`. You are `student`, so write to the file with `sudo` (for example `echo ... | sudo tee -a`).\n\nThis affects only `dana`. The file stays owned by `dana`, because you append to it and do not recreate it.",
+      "hint": "Append a line to /home/dana/.bashrc.",
+      "solution": "echo 'umask 027' | sudo tee -a /home/dana/.bashrc\nsudo tail -n 2 /home/dana/.bashrc"
+    },
+    {
+      "id": "system",
+      "title": "Make umask 027 the default for every login with a file in /etc/profile.d",
+      "details": "Files ending in `.sh` in `/etc/profile.d/` are read at each login shell of every user. Create `/etc/profile.d/lab-umask.sh` containing the single line `umask 027`.\n\nThis is the place for a **system-wide** default. It is better than editing `/etc/profile`, which a package update may replace.",
+      "hint": "echo ... | sudo tee /etc/profile.d/lab-umask.sh",
+      "solution": "echo 'umask 027' | sudo tee /etc/profile.d/lab-umask.sh\ncat /etc/profile.d/lab-umask.sh"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade umask-defaults` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish umask-defaults` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade umask-defaults"
+    }
+  ]
+}

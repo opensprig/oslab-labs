@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "mount-by-uuid",
+  "title": "Mount by UUID and Release a Busy File System",
+  "instructions": "Attach a disk image, read its UUID, mount it by UUID, write to it, and then free a file system that cannot be unmounted because a process is using it. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start mount-by-uuid` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created two disk images: `/var/lib/lab-data.img` (an ext4 file system labelled `LABDATA`) and `/var/lib/lab-old.img`. The second one is already mounted on `/mnt/oldusb`, and a background process is using it.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start mount-by-uuid\nssh servera"
+    },
+    {
+      "id": "attach",
+      "title": "Attach /var/lib/lab-data.img as a loop device",
+      "details": "Attach the disk image `/var/lib/lab-data.img` to a free loop device with `losetup`, so the system can see the file system inside it as a block device. Let `losetup` choose the device and print its name. Use `sudo`.",
+      "hint": "losetup --find --show FILE",
+      "solution": "sudo losetup --find --show /var/lib/lab-data.img"
+    },
+    {
+      "id": "uuid",
+      "title": "Save the UUID of the LABDATA file system in ~/data-uuid.txt",
+      "details": "Every file system has a unique ID called a **UUID**. Mounting by UUID is safer than by device name, because a name such as `/dev/loop1` can change between boots.\n\nFind the UUID of the file system with the label `LABDATA` (`sudo blkid` or `lsblk -f`) and save **only the UUID** in `/home/student/data-uuid.txt` (also written `~/data-uuid.txt`).",
+      "hint": "blkid -s UUID -o value DEVICE prints only the UUID.",
+      "solution": "sudo blkid -s UUID -o value $(sudo blkid -L LABDATA) > ~/data-uuid.txt\ncat ~/data-uuid.txt"
+    },
+    {
+      "id": "mount",
+      "title": "Mount the file system by UUID on /mnt/labdata",
+      "details": "Create the mount point `/mnt/labdata` and mount the file system using the UUID you saved: `mount UUID=... /mnt/labdata` (you can use the contents of the file).\n\nCheck with `findmnt /mnt/labdata`: the file system type should be `ext4`.",
+      "hint": "mount UUID=$(cat ~/data-uuid.txt) /mnt/labdata",
+      "solution": "sudo mkdir /mnt/labdata\nsudo mount UUID=$(cat ~/data-uuid.txt) /mnt/labdata\nfindmnt /mnt/labdata"
+    },
+    {
+      "id": "write",
+      "title": "Create /mnt/labdata/notes.txt with the text mounted by uuid",
+      "details": "Write the line `mounted by uuid` into the file `/mnt/labdata/notes.txt`. The mount belongs to root, so use `sudo` (for example `echo ... | sudo tee /mnt/labdata/notes.txt`).",
+      "hint": "echo text | sudo tee FILE",
+      "solution": "echo 'mounted by uuid' | sudo tee /mnt/labdata/notes.txt\ncat /mnt/labdata/notes.txt"
+    },
+    {
+      "id": "busy",
+      "title": "Find which process keeps /mnt/oldusb busy and save its PID in ~/busy.txt",
+      "details": "Try `sudo umount /mnt/oldusb`. It fails with `target is busy`, because a process has its working directory on that file system.\n\nFind the process with `sudo fuser -vm /mnt/oldusb` or `sudo lsof /mnt/oldusb`. It is a `sleep` command. Save its **PID** (just the number) in `/home/student/busy.txt` (also written `~/busy.txt`).",
+      "hint": "fuser -vm MOUNTPOINT or lsof MOUNTPOINT.",
+      "solution": "sudo umount /mnt/oldusb\nsudo fuser -vm /mnt/oldusb\npgrep -f 'sleep 100000' > ~/busy.txt\ncat ~/busy.txt"
+    },
+    {
+      "id": "release",
+      "title": "Stop that process and unmount /mnt/oldusb",
+      "details": "Stop the process by its PID with `kill` (use `sudo`), then run `sudo umount /mnt/oldusb`. Leave `/mnt/labdata` mounted.\n\nA file system can only be unmounted when no process uses it, which is why you stop the process first.",
+      "hint": "kill PID, then umount.",
+      "solution": "sudo kill $(cat ~/busy.txt)\nsudo umount /mnt/oldusb\nfindmnt /mnt/oldusb ; findmnt /mnt/labdata"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade mount-by-uuid` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish mount-by-uuid` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade mount-by-uuid"
+    }
+  ]
+}

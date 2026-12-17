@@ -4,9 +4,13 @@ Topics: local groups, supplementary groups, passwords, password aging with chage
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `users-groups-passwords` | graded | servera |
+| `password-aging` | guided | servera |
+| `shared-groups` | guided | servera |
 
 ```
 oslab start users-groups-passwords

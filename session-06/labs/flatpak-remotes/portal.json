@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "flatpak-remotes",
+  "title": "Manage Flatpak Remotes and Search for Applications",
+  "instructions": "Add a Flatpak remote for the whole system and another for one user, search for applications, read the remote settings, disable a system remote and delete a user remote. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start flatpak-remotes` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed `flatpak` and removed every Flatpak remote. Servera needs internet access to download the remote definition and the application list.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start flatpak-remotes\nssh servera"
+    },
+    {
+      "id": "system",
+      "title": "Add the Flathub remote for the whole system",
+      "details": "A Flatpak **remote** is an online source of applications, like a DNF repository. A **system** installation is shared by all users and needs `sudo`; a **user** installation belongs to one user and does not.\n\nAdd the remote named `flathub` from `https://dl.flathub.org/repo/flathub.flatpakrepo` for the whole system. Use `--if-not-exists` so the command is safe to repeat.",
+      "hint": "sudo flatpak remote-add --if-not-exists NAME URL",
+      "solution": "sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo\nflatpak remotes"
+    },
+    {
+      "id": "user",
+      "title": "Add a user remote named flathub-user as student",
+      "details": "Now add a second remote, but only for your own account. Run `flatpak remote-add` **without** `sudo` and with the option `--user`, and name it `flathub-user` (same URL).\n\nBecause it is a user installation, it is stored under your home directory and other users do not see it. Check with `flatpak remotes --user`.",
+      "hint": "flatpak --user or the --user option.",
+      "solution": "flatpak remote-add --user --if-not-exists flathub-user https://dl.flathub.org/repo/flathub.flatpakrepo\nflatpak remotes --user"
+    },
+    {
+      "id": "search",
+      "title": "Search for calculator applications and save the result in ~/search.txt",
+      "details": "Searching a remote reads its list of applications. Run `flatpak search calculator`, and save the output with `--columns=application` (only the application IDs) in `/home/student/search.txt` (also written `~/search.txt`).\n\nThe IDs look like `org.example.App`. The list should include an entry with `Calculator` in its name.",
+      "hint": "flatpak search --columns=application WORD",
+      "solution": "flatpak search --columns=application calculator > ~/search.txt\ncat ~/search.txt"
+    },
+    {
+      "id": "details",
+      "title": "Save the name, URL and options of every remote in ~/remotes.txt",
+      "details": "`flatpak remotes` can show more columns. Use `--columns=name,url,options` and save the output in `/home/student/remotes.txt` (also written `~/remotes.txt`). The `options` column tells you whether a remote is `system` or `user` and whether it is `disabled`.",
+      "hint": "flatpak remotes --columns=name,url,options",
+      "solution": "flatpak remotes --columns=name,url,options > ~/remotes.txt\ncat ~/remotes.txt"
+    },
+    {
+      "id": "disable",
+      "title": "Disable the system remote flathub",
+      "details": "Disabling a remote keeps its settings but stops Flatpak from using it. Use `sudo flatpak remote-modify` with `--disable` for the remote `flathub`.\n\nThen run `flatpak remotes`: the options column of `flathub` should include `disabled`.",
+      "hint": "flatpak remote-modify --disable NAME",
+      "solution": "sudo flatpak remote-modify --disable flathub\nflatpak remotes"
+    },
+    {
+      "id": "delete",
+      "title": "Delete the user remote flathub-user",
+      "details": "Remove the remote you added for your own account. Run `flatpak remote-delete` as `student` without `sudo`, with `--user`.\n\nAfter this only the (disabled) system remote remains.",
+      "hint": "flatpak remote-delete --user NAME",
+      "solution": "flatpak remote-delete --user flathub-user\nflatpak remotes"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade flatpak-remotes` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish flatpak-remotes` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade flatpak-remotes"
+    }
+  ]
+}

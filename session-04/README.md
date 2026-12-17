@@ -4,9 +4,13 @@ Topics: read, write and execute permissions, chmod, chown, umask, setgid and sti
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `file-permissions` | graded | servera |
+| `umask-defaults` | guided | servera |
+| `shared-directory` | guided | servera |
 
 ```
 oslab start file-permissions

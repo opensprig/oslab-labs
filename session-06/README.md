@@ -4,9 +4,13 @@ Topics: Flatpak applications, block devices, mounting and unmounting, locating f
 
 ## Labs
 
+Do the labs in the order listed.
+
 | Lab | Type | Machine |
 |---|---|---|
 | `media-and-flatpak` | graded | servera |
+| `flatpak-remotes` | guided | servera |
+| `mount-by-uuid` | guided | servera |
 
 ```
 oslab start media-and-flatpak

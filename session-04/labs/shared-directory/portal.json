@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "key": "shared-directory",
+  "title": "Build a Shared Directory with setgid, Sticky Bit and ACLs",
+  "instructions": "Create a team directory where new files keep the team group, where users cannot delete each other's files, and where one extra user gets read-only access through an ACL. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start shared-directory` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the group `dev`, the users `liam` and `noor` (members of `dev`) and the user `guest` (not a member). Every password is `redhat123`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start shared-directory\nssh servera"
+    },
+    {
+      "id": "create",
+      "title": "Create /srv/devshare owned by group dev with mode 2770",
+      "details": "Create the directory `/srv/devshare`, make `dev` its group and set the mode to `2770`. The leading `2` is the **setgid** bit: every new file and directory inside gets the group of the directory (`dev`) instead of the creator's primary group.\n\nThe listing from `ls -ld /srv/devshare` should show an `s` in the group execute position: `drwxrws---`.",
+      "hint": "chmod 2770 sets rwx for owner and group plus setgid.",
+      "solution": "sudo mkdir /srv/devshare\nsudo chgrp dev /srv/devshare\nsudo chmod 2770 /srv/devshare\nls -ld /srv/devshare"
+    },
+    {
+      "id": "drop",
+      "title": "Create /srv/devshare/drop with setgid and the sticky bit (mode 3770)",
+      "details": "Inside `/srv/devshare` create the directory `drop` with group `dev` and mode `3770`. The leading `3` adds the setgid bit (2) and the **sticky bit** (1).\n\nWith the sticky bit, anyone in the group can create files in `drop`, but only a file's owner (or root) can delete or rename it. `ls -ld` shows a `T` at the end: `drwxrws--T`. You are not in the group `dev`, so run `ls` with `sudo` to look inside `/srv/devshare`.",
+      "hint": "Use chmod 3770 after creating the directory.",
+      "solution": "sudo mkdir /srv/devshare/drop\nsudo chgrp dev /srv/devshare/drop\nsudo chmod 3770 /srv/devshare/drop\nsudo ls -ld /srv/devshare/drop"
+    },
+    {
+      "id": "acl",
+      "title": "Give guest read-only access to /srv/devshare with an ACL",
+      "details": "The mode `2770` gives nothing to users outside the group, and `guest` is not in `dev`. Instead of adding `guest` to the group, add an **access control list** entry that gives only that user read and enter (`r-x`) on the directory.\n\nUse `setfacl -m u:guest:rX` and check the result with `getfacl /srv/devshare`.",
+      "hint": "setfacl -m u:USER:perms path",
+      "solution": "sudo setfacl -m u:guest:rX /srv/devshare\ngetfacl /srv/devshare"
+    },
+    {
+      "id": "suid",
+      "title": "Save the setuid files in /usr/bin in ~/suid.txt",
+      "details": "A file with the **setuid** bit runs with the rights of its owner (an `s` where the owner's execute bit is). `passwd` uses it to write `/etc/shadow`.\n\nUse `find` on `/usr/bin` with the permission test for the setuid bit (`-perm -4000`) and save the list in `/home/student/suid.txt` (also written `~/suid.txt`).",
+      "hint": "find /usr/bin -perm -4000",
+      "solution": "find /usr/bin -perm -4000 > ~/suid.txt\ncat ~/suid.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade shared-directory` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish shared-directory` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade shared-directory"
+    }
+  ]
+}

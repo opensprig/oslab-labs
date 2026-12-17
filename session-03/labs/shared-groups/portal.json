@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "shared-groups",
+  "title": "Share Files Through Group Membership",
+  "instructions": "Create groups, add users as supplementary members, change a primary group, rename and delete groups, and use a group to share a directory. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start shared-groups` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the users `anna`, `omar` and `kate` (password `redhat123`) and an empty group named `oldteam`.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start shared-groups\nssh servera"
+    },
+    {
+      "id": "groups",
+      "title": "Create the groups sales (GID 40001) and support",
+      "details": "Create two groups. `sales` must have the group ID **40001**, which you set with an option of `groupadd`. For `support` let the system choose the ID.\n\nCheck both in `/etc/group` afterwards with `getent group`.",
+      "hint": "groupadd -g sets the GID.",
+      "solution": "sudo groupadd -g 40001 sales\nsudo groupadd support\ngetent group sales support"
+    },
+    {
+      "id": "members",
+      "title": "Add anna and omar to sales as supplementary members",
+      "details": "A **supplementary** group is an extra group a user belongs to besides the primary one. Add `anna` and `omar` to `sales`.\n\nUse the option that **appends** (`-aG` on `usermod`). Without `-a` the command replaces all of the user's supplementary groups, which is a common mistake.",
+      "hint": "usermod -aG group user.",
+      "solution": "sudo usermod -aG sales anna\nsudo usermod -aG sales omar\nid anna ; id omar"
+    },
+    {
+      "id": "primary",
+      "title": "Make support the primary group of kate",
+      "details": "The primary group is the group given to new files that a user creates. Change the primary group of `kate` to `support` (lowercase `-g` on `usermod`).\n\nThen run `id kate`: the `gid=` part should now show `support`.",
+      "hint": "usermod -g (lowercase) sets the primary group.",
+      "solution": "sudo usermod -g support kate\nid kate"
+    },
+    {
+      "id": "directory",
+      "title": "Create /srv/sales owned by group sales with mode 770",
+      "details": "Create the directory `/srv/sales`, give it to the group `sales` (keep `root` as the owner) and allow the owner and the group full access while others get nothing.\n\nThe result of `ls -ld /srv/sales` should start with `drwxrwx---`. Members of `sales` (anna and omar) can then write there, and kate cannot.",
+      "hint": "mkdir, chgrp, chmod.",
+      "solution": "sudo mkdir /srv/sales\nsudo chgrp sales /srv/sales\nsudo chmod 770 /srv/sales\nls -ld /srv/sales"
+    },
+    {
+      "id": "rename",
+      "title": "Rename the group support to helpdesk",
+      "details": "Renaming a group keeps its GID, so every member and every file owner stays the same. Use `groupmod` with the option for a new name.\n\nAfter the rename `id kate` should show the primary group `helpdesk`.",
+      "hint": "groupmod -n NEWNAME OLDNAME",
+      "solution": "sudo groupmod -n helpdesk support\nid kate"
+    },
+    {
+      "id": "delete",
+      "title": "Delete the unused group oldteam",
+      "details": "The group `oldteam` has no members and owns no files, so it is safe to remove. Delete it with `groupdel`.\n\nA group cannot be deleted while it is still the primary group of a user, which is why you check first with `getent group oldteam`.",
+      "hint": "groupdel NAME",
+      "solution": "getent group oldteam\nsudo groupdel oldteam"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade shared-groups` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish shared-groups` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade shared-groups"
+    }
+  ]
+}

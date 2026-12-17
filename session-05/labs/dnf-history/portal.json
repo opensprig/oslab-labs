@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "dnf-history",
+  "title": "Install, Update and Undo Changes with DNF",
+  "instructions": "Find which package provides a command, install packages, use the transaction history to undo a change, install a package from a downloaded file and list the repositories. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start dnf-history` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup removed the packages `zip`, `unzip` and `tree` and downloaded the package file `tree` to `~/rpms`. Servera must be registered and able to reach its repositories.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start dnf-history\nssh servera"
+    },
+    {
+      "id": "provides",
+      "title": "Find the package that provides /usr/sbin/semanage and save its name in ~/semanage-pkg.txt",
+      "details": "When a command is missing, you need the package that ships it. `dnf provides PATH` searches the repositories (installed or not) for the file.\n\nFind the package that provides `/usr/sbin/semanage` and save the **package name** in `/home/student/semanage-pkg.txt` (also written `~/semanage-pkg.txt`). Write the name (for example `package-name`), not the whole result.",
+      "hint": "dnf provides */semanage also works.",
+      "solution": "dnf provides /usr/sbin/semanage\necho policycoreutils-python-utils > ~/semanage-pkg.txt"
+    },
+    {
+      "id": "install",
+      "title": "Install zip and unzip with one dnf command",
+      "details": "Install the two archive tools `zip` and `unzip` in **one** `dnf install` command, so that DNF records them as a single transaction. Use `sudo` and the `-y` option to answer yes.\n\nThen confirm with `rpm -q zip unzip`.",
+      "hint": "dnf -y install zip unzip",
+      "solution": "sudo dnf -y install zip unzip\nrpm -q zip unzip"
+    },
+    {
+      "id": "txn",
+      "title": "Find the transaction ID that installed zip and save it in ~/zip-txn.txt",
+      "details": "DNF keeps a numbered history of every install, update and removal. List it with `sudo dnf history`, find the line for your install of `zip unzip`, and read its ID (the number in the first column).\n\nSave **only the number** in `/home/student/zip-txn.txt` (also written `~/zip-txn.txt`). You can check your choice with `sudo dnf history info NUMBER`.",
+      "hint": "sudo dnf history lists the transactions.",
+      "solution": "sudo dnf history\necho NUMBER > ~/zip-txn.txt   # use the real ID from the list instead of NUMBER"
+    },
+    {
+      "id": "undo",
+      "title": "Undo that transaction",
+      "details": "Because the history knows what the transaction installed, DNF can reverse it: `sudo dnf history undo NUMBER` removes the packages that the transaction added.\n\nUse the number you saved. Afterwards `zip` and `unzip` must no longer be installed.",
+      "hint": "dnf history undo takes the transaction ID.",
+      "solution": "sudo dnf -y history undo $(cat ~/zip-txn.txt)\nrpm -q zip unzip"
+    },
+    {
+      "id": "local",
+      "title": "Install the tree package from the file in ~/rpms",
+      "details": "DNF can install a package from a file on disk, and it still resolves any dependencies from the repositories. Give it the path of the `tree` file you find in `~/rpms`.\n\nUse `sudo dnf -y install` with the file path, then check with `rpm -q tree`.",
+      "hint": "dnf install ./file.rpm style path.",
+      "solution": "sudo dnf -y install ~/rpms/tree-*.rpm\nrpm -q tree"
+    },
+    {
+      "id": "repos",
+      "title": "List all repositories in ~/repos.txt",
+      "details": "`dnf repolist` shows the enabled repositories. Add `--all` to include the disabled ones as well.\n\nSave the output of `dnf repolist --all` in `/home/student/repos.txt` (also written `~/repos.txt`). On a registered RHEL system it contains the BaseOS and AppStream repositories.",
+      "hint": "dnf repolist --all",
+      "solution": "dnf repolist --all > ~/repos.txt\ncat ~/repos.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade dnf-history` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish dnf-history` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade dnf-history"
+    }
+  ]
+}

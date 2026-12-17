@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "key": "password-aging",
+  "title": "Control Password Aging and Account Expiry",
+  "instructions": "Set password aging limits for individual users, force a password change at the next login, change the defaults for new users and set an account expiry date. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start password-aging` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup created the users `ravi` and `lena` (password `redhat123`). It also saved a copy of `/etc/login.defs` so the lab can be reset.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start password-aging\nssh servera"
+    },
+    {
+      "id": "ravi-aging",
+      "title": "Give ravi a minimum of 2 days, a maximum of 60 days and a warning of 10 days",
+      "details": "Password aging has three numbers you set per account: the **minimum** days between password changes, the **maximum** days a password may be used, and the **warning** days before it expires.\n\nSet them for the user `ravi` in one `chage` command: minimum 2, maximum 60, warning 10. Use `sudo`, because only root can change another user's aging data.",
+      "hint": "chage has -m, -M and -W.",
+      "solution": "sudo chage -m 2 -M 60 -W 10 ravi\nsudo chage -l ravi"
+    },
+    {
+      "id": "lena-change",
+      "title": "Force lena to change her password at the next login",
+      "details": "Set the date of the last password change to day zero. The system then treats her password as expired and asks for a new one at the next login.\n\nUse `chage` with the option that sets the last-change date, and give it the value `0`.",
+      "hint": "chage -d sets the date of the last password change.",
+      "solution": "sudo chage -d 0 lena\nsudo chage -l lena"
+    },
+    {
+      "id": "expire-date",
+      "title": "Set the account of ravi to expire on 2031-06-30",
+      "details": "An account expiry date is different from password aging: after that date the whole account is disabled, whatever the password state.\n\nSet the expiry of `ravi` to `2031-06-30` with `chage -E`, then read it back with `chage -l`.",
+      "hint": "chage -E takes a date as YYYY-MM-DD.",
+      "solution": "sudo chage -E 2031-06-30 ravi\nsudo chage -l ravi"
+    },
+    {
+      "id": "defaults",
+      "title": "Change the defaults for new users: maximum 90 days, minimum 1 day",
+      "details": "The file `/etc/login.defs` holds the defaults that `useradd` copies into every **new** account. Open it with `sudo vim` (or use `sed`) and set `PASS_MAX_DAYS` to `90` and `PASS_MIN_DAYS` to `1`. Leave the other lines as they are.\n\nExisting accounts keep their own values, so this change only affects users you create afterwards.",
+      "hint": "Look for the lines that start with PASS_MAX_DAYS and PASS_MIN_DAYS.",
+      "solution": "sudo sed -i -E 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS   90/; s/^PASS_MIN_DAYS.*/PASS_MIN_DAYS   1/' /etc/login.defs\ngrep -E '^PASS_(MAX|MIN)_DAYS' /etc/login.defs"
+    },
+    {
+      "id": "newhire",
+      "title": "Create the user newhire and check that it received the new defaults",
+      "details": "Create `newhire` with `useradd`, then run `sudo chage -l newhire`. The maximum number of days should be **90** and the minimum **1**, because the account was created after your change in `/etc/login.defs`.\n\nCompare with `ravi`, who was created before the change and has her own values.",
+      "hint": "useradd copies the defaults at creation time.",
+      "solution": "sudo useradd newhire\nsudo chage -l newhire"
+    },
+    {
+      "id": "save",
+      "title": "Save the aging details of ravi in ~/ravi-aging.txt",
+      "details": "`chage -l` prints the aging data in readable form. Save its output for `ravi` in `/home/student/ravi-aging.txt` (also written `~/ravi-aging.txt`). You need `sudo` to read it, and you can redirect with `|` and `tee`, or run the redirect in a root shell.\n\nThe file must show the maximum of 60 days you set in the first task.",
+      "hint": "sudo chage -l ravi | tee file",
+      "solution": "sudo chage -l ravi | tee ~/ravi-aging.txt >/dev/null\ncat ~/ravi-aging.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade password-aging` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish password-aging` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade password-aging"
+    }
+  ]
+}

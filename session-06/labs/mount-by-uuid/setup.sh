@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. "${OSLAB_ROOT:?run this through oslab}/lib/common.sh"
+V="D1=$(printf %q "$LAB_DISK1");D2=$(printf %q "$LAB_DISK2");PW=$(printf %q "$LAB_TEST_PASSWORD");SUBNET=$(printf %q "$LAB_SUBNET");DOM=$(printf %q "$LAB_DOMAIN");"
+
+need_hosts servera
+on_sudo servera "$V$(cat <<'EOS'
+umount /mnt/oldusb 2>/dev/null || true
+pkill -f 'sleep 100000' 2>/dev/null || true
+umount /mnt/labdata 2>/dev/null || true
+for img in /var/lib/lab-data.img /var/lib/lab-old.img; do for d in $(losetup -j $img | cut -d: -f1); do losetup -d $d; done; done
+rm -rf /var/lib/lab-data.img /var/lib/lab-old.img /mnt/labdata /mnt/oldusb /home/student/data-uuid.txt /home/student/busy.txt
+truncate -s 100M /var/lib/lab-data.img; mkfs.ext4 -q -L LABDATA /var/lib/lab-data.img
+truncate -s 100M /var/lib/lab-old.img; mkfs.ext4 -q -L LABOLD /var/lib/lab-old.img
+mkdir -p /mnt/oldusb
+mount -o loop /var/lib/lab-old.img /mnt/oldusb
+echo "old data" > /mnt/oldusb/old.txt
+( cd /mnt/oldusb && nohup setsid sleep 100000 >/dev/null 2>&1 & )
+EOS
+)"
+info "Lab mount-by-uuid is ready. Log in with: ssh ${LAB_USER}@servera"

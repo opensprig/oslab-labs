@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "key": "rpm-query",
+  "title": "Query and Verify Packages with rpm",
+  "instructions": "Use the rpm command to find which package owns a file, list a package's configuration files, read package details, verify an installed package against its files and inspect an RPM file before installing it. Start the lab on workstation, complete the tasks, then run the grader on workstation.",
+  "snapshot_first": false,
+  "duration_minutes": null,
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab and log in to servera",
+      "details": "Every lab begins on **workstation**. Start the lab by using the command `oslab start rpm-query` or by clicking the **Start lab** button on the portal. Then connect to **servera** using SSH or Console.\n\nSetup installed `dnf-plugins-core`, downloaded the package file `tree` to `~/rpms`, and added a harmless comment line to `/etc/logrotate.conf` so that a package check has something to report. Servera must be registered and able to reach its repositories.",
+      "hint": "Start on workstation, then ssh.",
+      "solution": "oslab start rpm-query\nssh servera"
+    },
+    {
+      "id": "owner",
+      "title": "Find the package that owns /usr/bin/passwd and save it in ~/pkg-owner.txt",
+      "details": "Every installed file belongs to a package, and `rpm -qf` (query file) tells you which one. Run it for `/usr/bin/passwd` and save the answer in `/home/student/pkg-owner.txt` (also written `~/pkg-owner.txt`).\n\nThe answer is a package name with a version, for example `passwd-0.80-...`. The file must start with `passwd`.",
+      "hint": "rpm -qf PATH",
+      "solution": "rpm -qf /usr/bin/passwd > ~/pkg-owner.txt\ncat ~/pkg-owner.txt"
+    },
+    {
+      "id": "config",
+      "title": "List the configuration files of openssh-server in ~/sshd-files.txt",
+      "details": "Packages mark some files as configuration files, which an update keeps when you changed them. `rpm -qc PACKAGE` lists them.\n\nSave the list for `openssh-server` in `/home/student/sshd-files.txt` (also written `~/sshd-files.txt`). It should include `/etc/ssh/sshd_config`.",
+      "hint": "rpm -qc takes a package name.",
+      "solution": "rpm -qc openssh-server > ~/sshd-files.txt\ncat ~/sshd-files.txt"
+    },
+    {
+      "id": "version",
+      "title": "Save the version of the installed bash package in ~/bash-version.txt",
+      "details": "`rpm -q bash` prints the full package name. To print only the version, add a query format: `rpm -q --qf '%{VERSION}\\n' bash`.\n\nSave **just the version number** in `/home/student/bash-version.txt` (also written `~/bash-version.txt`).",
+      "hint": "--qf with %{VERSION}",
+      "solution": "rpm -q --qf '%{VERSION}\\n' bash > ~/bash-version.txt\ncat ~/bash-version.txt"
+    },
+    {
+      "id": "verify",
+      "title": "Verify the logrotate package and save the output in ~/verify.txt",
+      "details": "`rpm -V PACKAGE` compares the installed files with the package database and prints one line for each file that differs. The first characters show what changed: `S` size, `5` checksum, `T` time. A `c` marks a configuration file.\n\nSetup edited `/etc/logrotate.conf`. Run `rpm -V logrotate` (use `sudo`, to read every file) and save the output in `/home/student/verify.txt` (also written `~/verify.txt`). It must list `/etc/logrotate.conf`.",
+      "hint": "sudo rpm -V logrotate",
+      "solution": "sudo rpm -V logrotate | tee ~/verify.txt"
+    },
+    {
+      "id": "restore",
+      "title": "Remove the lab edit from /etc/logrotate.conf",
+      "details": "Undo the change that `rpm -V` found: delete the comment line `# lab edit` from `/etc/logrotate.conf`. Use `sudo vim` or `sudo sed -i '/# lab edit/d'`.\n\nRun `sudo rpm -V logrotate` again. The checksum and size flags should be gone (the time flag may remain, because the file's modification time changed).",
+      "hint": "sed -i with a /pattern/d expression.",
+      "solution": "sudo sed -i '/# lab edit/d' /etc/logrotate.conf\nsudo rpm -V logrotate"
+    },
+    {
+      "id": "files",
+      "title": "List the files inside the tree package file in ~/tree-files.txt",
+      "details": "You can query an RPM file that is **not installed**: add `-p` and give the file name. List its files with `-l`.\n\nGo to `~/rpms`, find the file `tree-....rpm`, and save the output of `rpm -qlp` in `/home/student/tree-files.txt` (also written `~/tree-files.txt`). It should list `/usr/bin/tree`.",
+      "hint": "rpm -qlp FILE.rpm",
+      "solution": "ls ~/rpms\nrpm -qlp ~/rpms/tree-*.rpm > ~/tree-files.txt\ncat ~/tree-files.txt"
+    },
+    {
+      "id": "signature",
+      "title": "Check the signature of the tree package file in ~/tree-check.txt",
+      "details": "Before you install a downloaded package, check that it is intact and signed by a key you trust. `rpm -K FILE.rpm` (check signature) does that and prints `OK` when the digests and signatures are good.\n\nSave the output for the file in `~/rpms` in `/home/student/tree-check.txt` (also written `~/tree-check.txt`).",
+      "hint": "rpm -K FILE.rpm",
+      "solution": "rpm -K ~/rpms/tree-*.rpm > ~/tree-check.txt\ncat ~/tree-check.txt"
+    },
+    {
+      "id": "grade",
+      "title": "Grade on workstation",
+      "details": "Check your progress by running the command `oslab grade rpm-query` or by using the **Check** button on the learning portal. Once all tasks pass, click the **Finish lab** button or run the command `oslab finish rpm-query` from workstation.",
+      "hint": "Run it on workstation. Fix any FAIL line and grade again.",
+      "solution": "oslab grade rpm-query"
+    }
+  ]
+}

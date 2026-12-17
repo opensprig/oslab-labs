@@ -37,6 +37,16 @@
       "path": "session-02/labs/vim-edit/portal.json"
     },
     {
+      "key": "password-aging",
+      "session": "session-03",
+      "path": "session-03/labs/password-aging/portal.json"
+    },
+    {
+      "key": "shared-groups",
+      "session": "session-03",
+      "path": "session-03/labs/shared-groups/portal.json"
+    },
+    {
       "key": "users-groups-passwords",
       "session": "session-03",
       "path": "session-03/labs/users-groups-passwords/portal.json"
@@ -47,14 +57,44 @@
       "path": "session-04/labs/file-permissions/portal.json"
     },
     {
+      "key": "shared-directory",
+      "session": "session-04",
+      "path": "session-04/labs/shared-directory/portal.json"
+    },
+    {
+      "key": "umask-defaults",
+      "session": "session-04",
+      "path": "session-04/labs/umask-defaults/portal.json"
+    },
+    {
+      "key": "dnf-history",
+      "session": "session-05",
+      "path": "session-05/labs/dnf-history/portal.json"
+    },
+    {
       "key": "rpm-dnf",
       "session": "session-05",
       "path": "session-05/labs/rpm-dnf/portal.json"
     },
     {
+      "key": "rpm-query",
+      "session": "session-05",
+      "path": "session-05/labs/rpm-query/portal.json"
+    },
+    {
+      "key": "flatpak-remotes",
+      "session": "session-06",
+      "path": "session-06/labs/flatpak-remotes/portal.json"
+    },
+    {
       "key": "media-and-flatpak",
       "session": "session-06",
       "path": "session-06/labs/media-and-flatpak/portal.json"
+    },
+    {
+      "key": "mount-by-uuid",
+      "session": "session-06",
+      "path": "session-06/labs/mount-by-uuid/portal.json"
     },
     {
       "key": "process-control",
