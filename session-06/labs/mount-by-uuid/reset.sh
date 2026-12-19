@@ -5,6 +5,8 @@ V="D1=$(printf %q "$LAB_DISK1");D2=$(printf %q "$LAB_DISK2");PW=$(printf %q "$LA
 
 need_hosts servera
 on_sudo servera "$V$(cat <<'EOS'
+systemctl stop lab-busy.service 2>/dev/null || true
+systemctl reset-failed lab-busy.service 2>/dev/null || true
 for p in $(pgrep -x sleep || true); do case "$(readlink /proc/$p/cwd 2>/dev/null)" in /mnt/oldusb*) kill $p || true;; esac; done
 umount /mnt/oldusb 2>/dev/null || true
 umount /mnt/labdata 2>/dev/null || true
