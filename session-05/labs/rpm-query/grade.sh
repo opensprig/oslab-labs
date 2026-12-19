@@ -7,7 +7,7 @@ need_hosts servera
 info "Grading rpm-query"
 
 task owner
-check_sudo_on 'pkg-owner.txt names the passwd package' servera "$V"'grep -q '\''^passwd'\'' /home/student/pkg-owner.txt'
+check_sudo_on 'pkg-owner.txt names the passwd package' servera "$V"'grep -Eqi '\''(^|[[:space:]:])passwd([-[:space:]]|$)'\'' /home/student/pkg-owner.txt'
 task config
 check_sudo_on 'sshd-files.txt lists /etc/ssh/sshd_config' servera "$V"'grep -qx /etc/ssh/sshd_config /home/student/sshd-files.txt'
 task version

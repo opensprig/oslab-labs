@@ -19,7 +19,7 @@ Setup installed `dnf-plugins-core`, downloaded the package file `tree` to `~/rpm
 ## Instructions
 1. **Find the package that owns /usr/bin/passwd and save it in ~/pkg-owner.txt**
    Every installed file belongs to a package, and `rpm -qf` (query file) tells you which one. Run it for `/usr/bin/passwd` and save the answer in `/home/student/pkg-owner.txt` (also written `~/pkg-owner.txt`).
-   The answer is a package name with a version, for example `passwd-0.80-...`. The file must start with `passwd`.
+   The answer is a package name with a version, for example `passwd-0.80-...`. The file must name the `passwd` package.
    ```
    [student@servera ~]$ rpm -qf /usr/bin/passwd > ~/pkg-owner.txt
    [student@servera ~]$ cat ~/pkg-owner.txt
