@@ -10,7 +10,7 @@ for d in $(losetup -j /var/lib/lab-usb.img | cut -d: -f1); do losetup -d $d; don
 rm -rf /var/lib/lab-usb.img /mnt/labusb /home/student/found.txt /home/student/hello.copy
 dnf -y install flatpak xfsprogs >/dev/null
 flatpak remote-delete --system --force flathub 2>/dev/null || true
-truncate -s 200M /var/lib/lab-usb.img
+truncate -s 320M /var/lib/lab-usb.img
 mkfs.xfs -q -L LABUSB /var/lib/lab-usb.img
 mkdir -p /tmp/labsrc
 mount -o loop /var/lib/lab-usb.img /tmp/labsrc
