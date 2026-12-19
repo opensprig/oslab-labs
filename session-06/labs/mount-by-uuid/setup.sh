@@ -16,7 +16,7 @@ truncate -s 100M /var/lib/lab-old.img; mkfs.ext4 -q -L LABOLD /var/lib/lab-old.i
 mkdir -p /mnt/oldusb
 mount -o loop /var/lib/lab-old.img /mnt/oldusb
 echo "old data" > /mnt/oldusb/old.txt
-( cd /mnt/oldusb && nohup setsid sleep 100000 >/dev/null 2>&1 & )
+( cd /mnt/oldusb && nohup setsid sleep 100000 </dev/null >/dev/null 2>&1 & )
 sleep 1
 for p in $(pgrep -x sleep || true); do case "$(readlink /proc/$p/cwd 2>/dev/null)" in /mnt/oldusb*) echo $p > /var/lib/lab-busy.pid;; esac; done
 EOS
