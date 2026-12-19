@@ -16,9 +16,9 @@ check_sudo_on '/mnt/labdata is ext4' servera "$V"'[ "$(findmnt -n -o FSTYPE /mnt
 task write
 check_sudo_on 'notes.txt contains the text' servera "$V"'grep -qx '\''mounted by uuid'\'' /mnt/labdata/notes.txt'
 task busy
-check_sudo_on 'busy.txt holds the PID of the busy process' servera "$V"'p=$(tr -d "[:space:]" < /home/student/busy.txt); echo "$p" | grep -Eq "^[0-9]+$" && ls -l /proc/$p/cwd 2>/dev/null | grep -q /mnt/oldusb'
+check_sudo_on 'busy.txt holds the PID of the busy process' servera "$V"'p=$(cat /var/lib/lab-busy.pid 2>/dev/null); [ -n "$p" ] && grep -qx "$p" <(tr -s "[:space:]" "\n" < /home/student/busy.txt)'
 task release
-check_sudo_on 'the busy process is stopped' servera "$V"'! pgrep -f '\''sleep 100000'\'''
+check_sudo_on 'the busy process is stopped' servera "$V"'! pgrep -f '\''[s]leep 100000'\'''
 check_sudo_on '/mnt/oldusb is unmounted' servera "$V"'! findmnt /mnt/oldusb'
 check_sudo_on '/mnt/labdata is still mounted' servera "$V"'findmnt /mnt/labdata'
 
