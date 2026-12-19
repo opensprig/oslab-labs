@@ -9,10 +9,9 @@ info "Grading dnf-history"
 task provides
 check_sudo_on 'semanage-pkg.txt names policycoreutils-python-utils' servera "$V"'grep -q '\''policycoreutils-python-utils'\'' /home/student/semanage-pkg.txt'
 task install
-check_sudo_on 'zip is installed' servera "$V"'rpm -q zip'
-check_sudo_on 'unzip is installed' servera "$V"'rpm -q unzip'
+check_sudo_on 'zip and unzip were installed together in one transaction' servera "$V"'found=0; for i in $(dnf history list 2>/dev/null | awk "\$1 ~ /^[0-9]+\$/ {print \$1}"); do o=$(dnf history info "$i" 2>/dev/null); if echo "$o" | grep -Eq "Install[[:space:]]+zip-" && echo "$o" | grep -Eq "Install[[:space:]]+unzip-"; then found=1; break; fi; done; [ "$found" = 1 ]'
 task txn
-check_sudo_on 'zip-txn.txt holds the ID of the transaction that installed zip' servera "$V"'n=$(tr -d "[:space:]" < /home/student/zip-txn.txt); echo "$n" | grep -Eq "^[0-9]+$" && dnf history info "$n" 2>/dev/null | grep -q "zip"'
+check_sudo_on 'zip-txn.txt holds the ID of the transaction that installed zip' servera "$V"'n=$(tr -d "[:space:]" < /home/student/zip-txn.txt); echo "$n" | grep -Eq "^[0-9]+$" && dnf history info "$n" 2>/dev/null | grep -Eq "Install[[:space:]]+zip-"'
 task undo
 check_sudo_on 'zip is removed' servera "$V"'! rpm -q zip'
 check_sudo_on 'unzip is removed' servera "$V"'! rpm -q unzip'
