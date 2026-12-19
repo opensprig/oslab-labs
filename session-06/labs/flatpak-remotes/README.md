@@ -38,7 +38,7 @@ Setup installed `flatpak` and removed every Flatpak remote. Servera needs intern
    [student@servera ~]$ cat ~/search.txt
    ```
 4. **Save the name, URL and options of every remote in ~/remotes.txt**
-   `flatpak remotes` can show more columns. Use `--columns=name,url,options` and save the output in `/home/student/remotes.txt` (also written `~/remotes.txt`). The `options` column tells you whether a remote is `system` or `user` and whether it is `disabled`.
+   Do this before step 6, while both remotes still exist. `flatpak remotes` can show more columns. Use `--columns=name,url,options` and save the output in `/home/student/remotes.txt` (also written `~/remotes.txt`). The `options` column tells you whether a remote is `system` or `user` and whether it is `disabled`.
    ```
    [student@servera ~]$ flatpak remotes --columns=name,url,options > ~/remotes.txt
    [student@servera ~]$ cat ~/remotes.txt

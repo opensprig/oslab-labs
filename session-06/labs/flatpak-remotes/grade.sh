@@ -9,7 +9,7 @@ info "Grading flatpak-remotes"
 task system
 check_sudo_on 'the system remote flathub exists' servera "$V"'flatpak remotes --system | grep -q '\''^flathub'\'''
 task user
-check_sudo_on 'student has the user remote flathub-user' servera "$V"'sudo -u student -H flatpak remotes --user | grep -q '\''^flathub-user'\'''
+check_sudo_on 'the user remote flathub-user was added (shown in remotes.txt)' servera "$V"'grep -Eq '\''^flathub-user[[:space:]].*user'\'' /home/student/remotes.txt'
 task search
 check_sudo_on 'search.txt has at least one application ID' servera "$V"'grep -Eq '\''^[A-Za-z0-9_-]+\.[A-Za-z0-9_.-]+'\'' /home/student/search.txt'
 check_sudo_on 'the results include a calculator' servera "$V"'grep -qi calculator /home/student/search.txt'
