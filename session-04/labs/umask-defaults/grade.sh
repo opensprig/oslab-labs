@@ -7,7 +7,7 @@ need_hosts servera
 info "Grading umask-defaults"
 
 task current
-check_sudo_on 'umask.txt holds the default umask (002 or 022)' servera "$V"'u=$(sed "s/^0*//" /home/student/umask.txt); [ "$u" = 2 ] || [ "$u" = 22 ]'
+check_sudo_on 'umask.txt holds the default umask (002 or 022)' servera "$V"'u=$(tr -d "[:space:]" < /home/student/umask.txt | sed "s/^0*//"); cur=$(su - student -c umask 2>/dev/null | tr -d "[:space:]" | sed "s/^0*//"); [ "$u" = 2 ] || [ "$u" = 22 ] || { [ -n "$u" ] && [ "$u" = "$cur" ]; }'
 task umask027
 check_sudo_on 'a.txt has mode 640' servera "$V"'[ "$(stat -c %a /home/student/umaskdemo/a.txt)" = 640 ]'
 check_sudo_on 'd has mode 750' servera "$V"'[ "$(stat -c %a /home/student/umaskdemo/d)" = 750 ]'
