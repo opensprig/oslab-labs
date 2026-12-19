@@ -7,7 +7,7 @@ need_hosts servera
 info "Grading flatpak-remotes"
 
 task system
-check_sudo_on 'the system remote flathub exists' servera "$V"'flatpak remotes --system | grep -q '\''^flathub'\'''
+check_sudo_on 'the system remote flathub exists' servera "$V"'flatpak remotes --system --show-disabled | grep -q '\''^flathub'\'''
 task user
 check_sudo_on 'the user remote flathub-user was added (shown in remotes.txt)' servera "$V"'grep -Eq '\''^flathub-user[[:space:]].*user'\'' /home/student/remotes.txt'
 task search
@@ -16,7 +16,7 @@ check_sudo_on 'the results include a calculator' servera "$V"'grep -qi calculato
 task details
 check_sudo_on 'remotes.txt shows flathub and its URL' servera "$V"'grep -q '\''flathub'\'' /home/student/remotes.txt && grep -q '\''dl.flathub.org'\'' /home/student/remotes.txt'
 task disable
-check_sudo_on 'the system remote flathub is disabled' servera "$V"'flatpak remotes --system --columns=name,options | grep '\''^flathub'\'' | grep -q disabled'
+check_sudo_on 'the system remote flathub is disabled' servera "$V"'flatpak remotes --system --show-disabled --columns=name,options | grep '\''^flathub'\'' | grep -q disabled'
 task delete
 check_sudo_on 'the user remote flathub-user is gone' servera "$V"'! sudo -u student -H flatpak remotes --user | grep -q '\''^flathub-user'\'''
 

@@ -45,17 +45,17 @@ Setup installed `flatpak` and removed every Flatpak remote. Servera needs intern
    ```
 5. **Disable the system remote flathub**
    Disabling a remote keeps its settings but stops Flatpak from using it. Use `sudo flatpak remote-modify` with `--disable` for the remote `flathub`.
-   Then run `flatpak remotes`: the options column of `flathub` should include `disabled`.
+   Then run `flatpak remotes --show-disabled`: disabled remotes are hidden from the normal list, and the options column of `flathub` should include `disabled`.
    ```
    [student@servera ~]$ sudo flatpak remote-modify --disable flathub
-   [student@servera ~]$ flatpak remotes
+   [student@servera ~]$ flatpak remotes --show-disabled
    ```
 6. **Delete the user remote flathub-user**
    Remove the remote you added for your own account. Run `flatpak remote-delete` as `student` without `sudo`, with `--user`.
    After this only the (disabled) system remote remains.
    ```
    [student@servera ~]$ flatpak remote-delete --user flathub-user
-   [student@servera ~]$ flatpak remotes
+   [student@servera ~]$ flatpak remotes --show-disabled
    ```
 
 ## Grade and finish

@@ -44,16 +44,16 @@
     {
       "id": "disable",
       "title": "Disable the system remote flathub",
-      "details": "Disabling a remote keeps its settings but stops Flatpak from using it. Use `sudo flatpak remote-modify` with `--disable` for the remote `flathub`.\n\nThen run `flatpak remotes`: the options column of `flathub` should include `disabled`.",
+      "details": "Disabling a remote keeps its settings but stops Flatpak from using it. Use `sudo flatpak remote-modify` with `--disable` for the remote `flathub`.\n\nThen run `flatpak remotes --show-disabled`: disabled remotes are hidden from the normal list, and the options column of `flathub` should include `disabled`.",
       "hint": "flatpak remote-modify --disable NAME",
-      "solution": "sudo flatpak remote-modify --disable flathub\nflatpak remotes"
+      "solution": "sudo flatpak remote-modify --disable flathub\nflatpak remotes --show-disabled"
     },
     {
       "id": "delete",
       "title": "Delete the user remote flathub-user",
       "details": "Remove the remote you added for your own account. Run `flatpak remote-delete` as `student` without `sudo`, with `--user`.\n\nAfter this only the (disabled) system remote remains.",
       "hint": "flatpak remote-delete --user NAME",
-      "solution": "flatpak remote-delete --user flathub-user\nflatpak remotes"
+      "solution": "flatpak remote-delete --user flathub-user\nflatpak remotes --show-disabled"
     },
     {
       "id": "grade",

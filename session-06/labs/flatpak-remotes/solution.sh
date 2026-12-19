@@ -24,11 +24,11 @@ cat ~/remotes.txt
 
 # Disable the system remote flathub
 sudo flatpak remote-modify --disable flathub
-flatpak remotes
+flatpak remotes --show-disabled
 
 # Delete the user remote flathub-user
 flatpak remote-delete --user flathub-user
-flatpak remotes
+flatpak remotes --show-disabled
 
 # Grade on workstation
 oslab grade flatpak-remotes
