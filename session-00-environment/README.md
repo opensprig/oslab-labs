@@ -110,7 +110,7 @@ the results were not sent. `oslab status` shows the account the workstation is l
 link, and you can also remove it in the portal under **My profile → Lab machines**. Set `OSLAB_SEND_RESULTS=no` in
 `~/.oslab.env` to keep every result on this machine only.
 
-Already cloned the labs before? Update them first with `git -C ~/rhcsa10-labs pull`.
+Already cloned the labs before? Update them first by running the installer again: `curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash` (add `-s -- --single` for the one-VM lab). It also repairs a copy made before 21 December 2026, when the labs' history was rewritten; a plain `git pull` cannot update that copy.
 
 Then run the environment check once more with `oslab doctor`: it runs the same checks as `verify-env.sh` and shows the
 result on your dashboard in the learning portal (**Lab ready**, or what to fix). Your instructor sees who is ready

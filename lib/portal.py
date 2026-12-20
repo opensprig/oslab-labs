@@ -345,8 +345,8 @@ def run_action(action, token):
         print("[%s] Refused a request this version of oslab does not know." % stamp())
         return 2, "oslab connect refused an unknown request."
     if not lab_exists(lab):
-        print("[%s] The lab %s is not in your copy of the labs. Run: git -C ~/rhcsa10-labs pull" % (stamp(), lab))
-        return 127, "The lab %s is not in your copy of the labs. Run: git -C ~/rhcsa10-labs pull" % lab
+        print("[%s] The lab %s is not in your copy of the labs. Update them with: curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash" % (stamp(), lab))
+        return 127, "The lab %s is not in your copy of the labs. Update them with: curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash" % lab
     command, limit = ACTIONS[kind]
     print()
     print("[%s] From your lab page: oslab %s %s" % (stamp(), command, lab))

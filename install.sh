@@ -29,7 +29,21 @@ command -v git >/dev/null 2>&1 || { echo "git is not installed. Run: sudo dnf in
 if [ -d "$dir/.git" ]; then
   echo "Updating the labs in $dir"
   if ! git -C "$dir" pull --ff-only; then
-    echo "Could not update (you may have changed files there). The labs you already have are still installed." >&2
+    # The labs' history on GitHub was rewritten on 2026-12-21, so older copies cannot fast-forward. A copy with no
+    # changes of its own is moved to the new history; one with changes is kept aside and a fresh copy is downloaded.
+    if git -C "$dir" fetch origin && ! git -C "$dir" merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+      if [ -z "$(git -C "$dir" status --porcelain)" ]; then
+        git -C "$dir" reset --hard origin/main
+        echo "Your copy of the labs was moved to the new version."
+      else
+        old="$dir.before-$(date +%Y%m%d-%H%M%S)"
+        mv "$dir" "$old"
+        git clone "$repo_url" "$dir"
+        echo "Your copy had changes of its own; it is kept in $old and a fresh copy is in $dir."
+      fi
+    else
+      echo "Could not update (you may have changed files there). The labs you already have are still installed." >&2
+    fi
   fi
 elif [ -e "$dir" ]; then
   echo "$dir exists but is not a copy of the labs. Move it away or set OSLAB_DIR to another folder." >&2

@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/public/oslab/device":
             assert body["client"]["oslab"], body
             if "email" not in body:
-                return self.answer(400, {"error": "Update the lab kit first: run git -C ~/rhcsa10-labs pull"})
+                return self.answer(400, {"error": "Update the lab kit first: run curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash"})
             STATE["email"] = body["email"]
             return self.answer(200, {"device_code": "dev-secret", "user_code": "BCDF-GHJK",
                                      "verification_uri": base + "/connect",
