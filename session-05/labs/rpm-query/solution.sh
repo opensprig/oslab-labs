@@ -19,11 +19,12 @@ rpm -q --qf '%{VERSION}\n' bash > ~/bash-version.txt
 cat ~/bash-version.txt
 
 # Verify the logrotate package and save the output in ~/verify.txt
-sudo rpm -V logrotate | tee ~/verify.txt
+# rpm -V exits with an error when it finds a change (that is what we are looking for), so || true lets the walkthrough go on
+sudo rpm -V logrotate | tee ~/verify.txt || true
 
 # Remove the lab edit from /etc/logrotate.conf
 sudo sed -i '/# lab edit/d' /etc/logrotate.conf
-sudo rpm -V logrotate
+sudo rpm -V logrotate || true   # the file's date still differs (T); the S and 5 marks are gone
 
 # List the files inside the tree package file in ~/tree-files.txt
 ls ~/rpms

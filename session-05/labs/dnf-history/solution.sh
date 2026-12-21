@@ -15,8 +15,14 @@ sudo dnf -y install zip unzip
 rpm -q zip unzip
 
 # Find the transaction ID that installed zip and save it in ~/zip-txn.txt
-sudo dnf history
-echo NUMBER > ~/zip-txn.txt   # use the real ID from the list instead of NUMBER
+sudo dnf history list
+# Read the ID of the line that installed zip and unzip, then: echo ID > ~/zip-txn.txt
+# The loop below finds it the same way (so the walkthrough can run on its own).
+for id in $(sudo dnf history list | awk '$1 ~ /^[0-9]+$/ {print $1}'); do
+  info="$(sudo dnf history info "$id")"
+  if grep -Eq 'Install[[:space:]]+zip-' <<<"$info"; then echo "$id" > ~/zip-txn.txt; break; fi
+done
+cat ~/zip-txn.txt
 
 # Undo that transaction
 sudo dnf -y history undo $(cat ~/zip-txn.txt)
