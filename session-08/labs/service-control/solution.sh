@@ -17,7 +17,7 @@ systemctl is-enabled labping
 
 # Mask labold.service
 sudo systemctl mask labold
-systemctl is-enabled labold
+systemctl is-enabled labold || true     # prints masked (is-enabled exits 1 when a unit is not enabled)
 sudo systemctl start labold
 
 # List the failed units and save the failed service name in ~/failed.txt

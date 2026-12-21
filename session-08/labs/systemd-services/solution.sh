@@ -19,7 +19,7 @@ sudo systemctl disable --now labold
 
 # Mask labmasked so nothing can start it
 sudo systemctl mask labmasked
-systemctl is-enabled labmasked
+systemctl is-enabled labmasked || true  # prints masked (is-enabled exits 1 when a unit is not enabled)
 
 # Restart httpd and check its status
 sudo systemctl restart httpd

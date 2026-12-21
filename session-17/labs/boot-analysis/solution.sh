@@ -21,7 +21,7 @@ ls -lh ~/boot.svg
 # Disable labslow.service so it no longer runs at boot
 systemctl list-unit-files --state=enabled | grep labslow
 sudo systemctl disable labslow
-systemctl is-enabled labslow
+systemctl is-enabled labslow || true    # prints disabled (is-enabled exits 1 when a unit is not enabled)
 
 # Grade on workstation
 oslab grade boot-analysis
