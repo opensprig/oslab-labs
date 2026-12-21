@@ -55,7 +55,7 @@
       "title": "Check inheritance as pat",
       "details": "Create a file as pat inside /srv/project and look at its group.",
       "hint": "sudo -u pat touch ...; ls -l.",
-      "solution": "sudo -u pat touch /srv/project/pat.txt\nls -l /srv/project"
+      "solution": "sudo -u pat touch /srv/project/pat.txt\nsudo ls -l /srv/project"
     },
     {
       "id": "grade",

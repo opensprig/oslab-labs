@@ -34,7 +34,7 @@ echo "umask 027" | sudo tee -a /home/sam/.bashrc
 
 # Check inheritance as pat
 sudo -u pat touch /srv/project/pat.txt
-ls -l /srv/project
+sudo ls -l /srv/project
 
 # Grade on workstation
 oslab grade file-permissions
