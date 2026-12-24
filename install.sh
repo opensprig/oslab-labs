@@ -87,7 +87,9 @@ export OSLAB_PACK="$pack"
 if [ -x "$dir/packs/$pack/session-00-environment/prepare.sh" ]; then
   "$dir/packs/$pack/session-00-environment/prepare.sh"
 else
-  "$dir/session-00-environment/bootstrap/prepare-workstation.sh" --local
+  # A pack without its own preparation: just the oslab command.
+  if [ -w "${OSLAB_BIN_DIR:-/usr/local/bin}" ]; then ln -sf "$dir/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"
+  else sudo ln -sf "$dir/bin/oslab" "${OSLAB_BIN_DIR:-/usr/local/bin}/oslab"; fi
 fi
 
 echo

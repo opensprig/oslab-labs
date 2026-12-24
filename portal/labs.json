@@ -5,367 +5,367 @@
       "key": "files-links",
       "pack": "rhcsa10",
       "session": "session-01",
-      "path": "session-01/labs/files-links/portal.json"
+      "path": "packs/rhcsa10/session-01/labs/files-links/portal.json"
     },
     {
       "key": "files-manage",
       "pack": "rhcsa10",
       "session": "session-01",
-      "path": "session-01/labs/files-manage/portal.json"
+      "path": "packs/rhcsa10/session-01/labs/files-manage/portal.json"
     },
     {
       "key": "files-review",
       "pack": "rhcsa10",
       "session": "session-01",
-      "path": "session-01/labs/files-review/portal.json"
+      "path": "packs/rhcsa10/session-01/labs/files-review/portal.json"
     },
     {
       "key": "register-system",
       "pack": "rhcsa10",
       "session": "session-01",
-      "path": "session-01/labs/register-system/portal.json"
+      "path": "packs/rhcsa10/session-01/labs/register-system/portal.json"
     },
     {
       "key": "superuser-access",
       "pack": "rhcsa10",
       "session": "session-02",
-      "path": "session-02/labs/superuser-access/portal.json"
+      "path": "packs/rhcsa10/session-02/labs/superuser-access/portal.json"
     },
     {
       "key": "user-accounts",
       "pack": "rhcsa10",
       "session": "session-02",
-      "path": "session-02/labs/user-accounts/portal.json"
+      "path": "packs/rhcsa10/session-02/labs/user-accounts/portal.json"
     },
     {
       "key": "vim-edit",
       "pack": "rhcsa10",
       "session": "session-02",
-      "path": "session-02/labs/vim-edit/portal.json"
+      "path": "packs/rhcsa10/session-02/labs/vim-edit/portal.json"
     },
     {
       "key": "password-aging",
       "pack": "rhcsa10",
       "session": "session-03",
-      "path": "session-03/labs/password-aging/portal.json"
+      "path": "packs/rhcsa10/session-03/labs/password-aging/portal.json"
     },
     {
       "key": "shared-groups",
       "pack": "rhcsa10",
       "session": "session-03",
-      "path": "session-03/labs/shared-groups/portal.json"
+      "path": "packs/rhcsa10/session-03/labs/shared-groups/portal.json"
     },
     {
       "key": "users-groups-passwords",
       "pack": "rhcsa10",
       "session": "session-03",
-      "path": "session-03/labs/users-groups-passwords/portal.json"
+      "path": "packs/rhcsa10/session-03/labs/users-groups-passwords/portal.json"
     },
     {
       "key": "file-permissions",
       "pack": "rhcsa10",
       "session": "session-04",
-      "path": "session-04/labs/file-permissions/portal.json"
+      "path": "packs/rhcsa10/session-04/labs/file-permissions/portal.json"
     },
     {
       "key": "shared-directory",
       "pack": "rhcsa10",
       "session": "session-04",
-      "path": "session-04/labs/shared-directory/portal.json"
+      "path": "packs/rhcsa10/session-04/labs/shared-directory/portal.json"
     },
     {
       "key": "umask-defaults",
       "pack": "rhcsa10",
       "session": "session-04",
-      "path": "session-04/labs/umask-defaults/portal.json"
+      "path": "packs/rhcsa10/session-04/labs/umask-defaults/portal.json"
     },
     {
       "key": "dnf-history",
       "pack": "rhcsa10",
       "session": "session-05",
-      "path": "session-05/labs/dnf-history/portal.json"
+      "path": "packs/rhcsa10/session-05/labs/dnf-history/portal.json"
     },
     {
       "key": "rpm-dnf",
       "pack": "rhcsa10",
       "session": "session-05",
-      "path": "session-05/labs/rpm-dnf/portal.json"
+      "path": "packs/rhcsa10/session-05/labs/rpm-dnf/portal.json"
     },
     {
       "key": "rpm-query",
       "pack": "rhcsa10",
       "session": "session-05",
-      "path": "session-05/labs/rpm-query/portal.json"
+      "path": "packs/rhcsa10/session-05/labs/rpm-query/portal.json"
     },
     {
       "key": "flatpak-remotes",
       "pack": "rhcsa10",
       "session": "session-06",
-      "path": "session-06/labs/flatpak-remotes/portal.json"
+      "path": "packs/rhcsa10/session-06/labs/flatpak-remotes/portal.json"
     },
     {
       "key": "media-and-flatpak",
       "pack": "rhcsa10",
       "session": "session-06",
-      "path": "session-06/labs/media-and-flatpak/portal.json"
+      "path": "packs/rhcsa10/session-06/labs/media-and-flatpak/portal.json"
     },
     {
       "key": "mount-by-uuid",
       "pack": "rhcsa10",
       "session": "session-06",
-      "path": "session-06/labs/mount-by-uuid/portal.json"
+      "path": "packs/rhcsa10/session-06/labs/mount-by-uuid/portal.json"
     },
     {
       "key": "job-control",
       "pack": "rhcsa10",
       "session": "session-07",
-      "path": "session-07/labs/job-control/portal.json"
+      "path": "packs/rhcsa10/session-07/labs/job-control/portal.json"
     },
     {
       "key": "process-control",
       "pack": "rhcsa10",
       "session": "session-07",
-      "path": "session-07/labs/process-control/portal.json"
+      "path": "packs/rhcsa10/session-07/labs/process-control/portal.json"
     },
     {
       "key": "process-priority",
       "pack": "rhcsa10",
       "session": "session-07",
-      "path": "session-07/labs/process-priority/portal.json"
+      "path": "packs/rhcsa10/session-07/labs/process-priority/portal.json"
     },
     {
       "key": "custom-unit",
       "pack": "rhcsa10",
       "session": "session-08",
-      "path": "session-08/labs/custom-unit/portal.json"
+      "path": "packs/rhcsa10/session-08/labs/custom-unit/portal.json"
     },
     {
       "key": "service-control",
       "pack": "rhcsa10",
       "session": "session-08",
-      "path": "session-08/labs/service-control/portal.json"
+      "path": "packs/rhcsa10/session-08/labs/service-control/portal.json"
     },
     {
       "key": "systemd-services",
       "pack": "rhcsa10",
       "session": "session-08",
-      "path": "session-08/labs/systemd-services/portal.json"
+      "path": "packs/rhcsa10/session-08/labs/systemd-services/portal.json"
     },
     {
       "key": "hostname-resolution",
       "pack": "rhcsa10",
       "session": "session-09",
-      "path": "session-09/labs/hostname-resolution/portal.json"
+      "path": "packs/rhcsa10/session-09/labs/hostname-resolution/portal.json"
     },
     {
       "key": "network-config",
       "pack": "rhcsa10",
       "session": "session-09",
-      "path": "session-09/labs/network-config/portal.json"
+      "path": "packs/rhcsa10/session-09/labs/network-config/portal.json"
     },
     {
       "key": "nmcli-connection",
       "pack": "rhcsa10",
       "session": "session-09",
-      "path": "session-09/labs/nmcli-connection/portal.json"
+      "path": "packs/rhcsa10/session-09/labs/nmcli-connection/portal.json"
     },
     {
       "key": "cron-at",
       "pack": "rhcsa10",
       "session": "session-10",
-      "path": "session-10/labs/cron-at/portal.json"
+      "path": "packs/rhcsa10/session-10/labs/cron-at/portal.json"
     },
     {
       "key": "scheduling-tasks",
       "pack": "rhcsa10",
       "session": "session-10",
-      "path": "session-10/labs/scheduling-tasks/portal.json"
+      "path": "packs/rhcsa10/session-10/labs/scheduling-tasks/portal.json"
     },
     {
       "key": "timers-tmpfiles",
       "pack": "rhcsa10",
       "session": "session-10",
-      "path": "session-10/labs/timers-tmpfiles/portal.json"
+      "path": "packs/rhcsa10/session-10/labs/timers-tmpfiles/portal.json"
     },
     {
       "key": "journal-filters",
       "pack": "rhcsa10",
       "session": "session-11",
-      "path": "session-11/labs/journal-filters/portal.json"
+      "path": "packs/rhcsa10/session-11/labs/journal-filters/portal.json"
     },
     {
       "key": "rsyslog-journal",
       "pack": "rhcsa10",
       "session": "session-11",
-      "path": "session-11/labs/rsyslog-journal/portal.json"
+      "path": "packs/rhcsa10/session-11/labs/rsyslog-journal/portal.json"
     },
     {
       "key": "rsyslog-rules",
       "pack": "rhcsa10",
       "session": "session-11",
-      "path": "session-11/labs/rsyslog-rules/portal.json"
+      "path": "packs/rhcsa10/session-11/labs/rsyslog-rules/portal.json"
     },
     {
       "key": "chrony-time",
       "pack": "rhcsa10",
       "session": "session-12",
-      "path": "session-12/labs/chrony-time/portal.json"
+      "path": "packs/rhcsa10/session-12/labs/chrony-time/portal.json"
     },
     {
       "key": "journal-and-time",
       "pack": "rhcsa10",
       "session": "session-12",
-      "path": "session-12/labs/journal-and-time/portal.json"
+      "path": "packs/rhcsa10/session-12/labs/journal-and-time/portal.json"
     },
     {
       "key": "journal-maintenance",
       "pack": "rhcsa10",
       "session": "session-12",
-      "path": "session-12/labs/journal-maintenance/portal.json"
+      "path": "packs/rhcsa10/session-12/labs/journal-maintenance/portal.json"
     },
     {
       "key": "selinux-contexts",
       "pack": "rhcsa10",
       "session": "session-13",
-      "path": "session-13/labs/selinux-contexts/portal.json"
+      "path": "packs/rhcsa10/session-13/labs/selinux-contexts/portal.json"
     },
     {
       "key": "selinux-modes",
       "pack": "rhcsa10",
       "session": "session-13",
-      "path": "session-13/labs/selinux-modes/portal.json"
+      "path": "packs/rhcsa10/session-13/labs/selinux-modes/portal.json"
     },
     {
       "key": "selinux-restorecon",
       "pack": "rhcsa10",
       "session": "session-13",
-      "path": "session-13/labs/selinux-restorecon/portal.json"
+      "path": "packs/rhcsa10/session-13/labs/selinux-restorecon/portal.json"
     },
     {
       "key": "selinux-booleans",
       "pack": "rhcsa10",
       "session": "session-14",
-      "path": "session-14/labs/selinux-booleans/portal.json"
+      "path": "packs/rhcsa10/session-14/labs/selinux-booleans/portal.json"
     },
     {
       "key": "selinux-denials",
       "pack": "rhcsa10",
       "session": "session-14",
-      "path": "session-14/labs/selinux-denials/portal.json"
+      "path": "packs/rhcsa10/session-14/labs/selinux-denials/portal.json"
     },
     {
       "key": "selinux-troubleshooting",
       "pack": "rhcsa10",
       "session": "session-14",
-      "path": "session-14/labs/selinux-troubleshooting/portal.json"
+      "path": "packs/rhcsa10/session-14/labs/selinux-troubleshooting/portal.json"
     },
     {
       "key": "basic-storage",
       "pack": "rhcsa10",
       "session": "session-15",
-      "path": "session-15/labs/basic-storage/portal.json"
+      "path": "packs/rhcsa10/session-15/labs/basic-storage/portal.json"
     },
     {
       "key": "partition-ext4",
       "pack": "rhcsa10",
       "session": "session-15",
-      "path": "session-15/labs/partition-ext4/portal.json"
+      "path": "packs/rhcsa10/session-15/labs/partition-ext4/portal.json"
     },
     {
       "key": "swap-file",
       "pack": "rhcsa10",
       "session": "session-15",
-      "path": "session-15/labs/swap-file/portal.json"
+      "path": "packs/rhcsa10/session-15/labs/swap-file/portal.json"
     },
     {
       "key": "lvm-shrink-remove",
       "pack": "rhcsa10",
       "session": "session-16",
-      "path": "session-16/labs/lvm-shrink-remove/portal.json"
+      "path": "packs/rhcsa10/session-16/labs/lvm-shrink-remove/portal.json"
     },
     {
       "key": "lvm-storage",
       "pack": "rhcsa10",
       "session": "session-16",
-      "path": "session-16/labs/lvm-storage/portal.json"
+      "path": "packs/rhcsa10/session-16/labs/lvm-storage/portal.json"
     },
     {
       "key": "lvm-swap",
       "pack": "rhcsa10",
       "session": "session-16",
-      "path": "session-16/labs/lvm-swap/portal.json"
+      "path": "packs/rhcsa10/session-16/labs/lvm-swap/portal.json"
     },
     {
       "key": "boot-analysis",
       "pack": "rhcsa10",
       "session": "session-17",
-      "path": "session-17/labs/boot-analysis/portal.json"
+      "path": "packs/rhcsa10/session-17/labs/boot-analysis/portal.json"
     },
     {
       "key": "boot-target",
       "pack": "rhcsa10",
       "session": "session-17",
-      "path": "session-17/labs/boot-target/portal.json"
+      "path": "packs/rhcsa10/session-17/labs/boot-target/portal.json"
     },
     {
       "key": "boot-targets-grub",
       "pack": "rhcsa10",
       "session": "session-17",
-      "path": "session-17/labs/boot-targets-grub/portal.json"
+      "path": "packs/rhcsa10/session-17/labs/boot-targets-grub/portal.json"
     },
     {
       "key": "firewall-ports",
       "pack": "rhcsa10",
       "session": "session-18",
-      "path": "session-18/labs/firewall-ports/portal.json"
+      "path": "packs/rhcsa10/session-18/labs/firewall-ports/portal.json"
     },
     {
       "key": "firewalld-rich-rules",
       "pack": "rhcsa10",
       "session": "session-18",
-      "path": "session-18/labs/firewalld-rich-rules/portal.json"
+      "path": "packs/rhcsa10/session-18/labs/firewalld-rich-rules/portal.json"
     },
     {
       "key": "firewalld-zones",
       "pack": "rhcsa10",
       "session": "session-18",
-      "path": "session-18/labs/firewalld-zones/portal.json"
+      "path": "packs/rhcsa10/session-18/labs/firewalld-zones/portal.json"
     },
     {
       "key": "autofs-wildcard",
       "pack": "rhcsa10",
       "session": "session-19",
-      "path": "session-19/labs/autofs-wildcard/portal.json"
+      "path": "packs/rhcsa10/session-19/labs/autofs-wildcard/portal.json"
     },
     {
       "key": "nfs-autofs",
       "pack": "rhcsa10",
       "session": "session-19",
-      "path": "session-19/labs/nfs-autofs/portal.json"
+      "path": "packs/rhcsa10/session-19/labs/nfs-autofs/portal.json"
     },
     {
       "key": "nfs-persistent",
       "pack": "rhcsa10",
       "session": "session-19",
-      "path": "session-19/labs/nfs-persistent/portal.json"
+      "path": "packs/rhcsa10/session-19/labs/nfs-persistent/portal.json"
     },
     {
       "key": "mock-exam",
       "pack": "rhcsa10",
       "session": "session-20",
-      "path": "session-20/labs/mock-exam/portal.json"
+      "path": "packs/rhcsa10/session-20/labs/mock-exam/portal.json"
     },
     {
       "key": "mock-exam-2",
       "pack": "rhcsa10",
       "session": "session-20",
-      "path": "session-20/labs/mock-exam-2/portal.json"
+      "path": "packs/rhcsa10/session-20/labs/mock-exam-2/portal.json"
     },
     {
       "key": "mock-exam-3",
       "pack": "rhcsa10",
       "session": "session-20",
-      "path": "session-20/labs/mock-exam-3/portal.json"
+      "path": "packs/rhcsa10/session-20/labs/mock-exam-3/portal.json"
     },
     {
       "key": "rhce-inventory",

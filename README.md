@@ -5,11 +5,20 @@ The OpenSprig lab kit for courses whose labs run on the student's own virtual ma
 
 | Pack | Course | Machines |
 |---|---|---|
-| `rhcsa10` | RHCSA (Red Hat Enterprise Linux 10, EX200 skills) | workstation, servera, serverb (or one VM) |
+| `rhcsa10` | RHCSA (Red Hat Enterprise Linux 10, EX200 skills): 61 labs in 20 sessions; setup in [packs/rhcsa10/session-00-environment](packs/rhcsa10/session-00-environment/README.md) | workstation, servera, serverb (or one VM) |
 | `rhce10` | RHCE (Ansible, RHEL 9 and 10): first lab `rhce-inventory`; setup in [packs/rhce10/session-00-environment](packs/rhce10/session-00-environment/README.md) | control, node1, node2 (or one VM) |
 
-Each pack is described by `packs/<id>/pack.json` (its machines, labs and setup). The RHCSA labs live in the
-`session-*` folders; other packs keep theirs in `packs/<id>/session-*`. Lab names are unique across packs. This kit started as a copy of `opensprig/rhcsa10-labs` (2026-12-24), which stays as it is for the
+Every pack has the same layout, in `packs/<id>/`:
+
+```
+pack.json                         its machines, labs, setup, preparation and environment check
+pack.env                          its machine names and addresses (RHCSA also its extra disks)
+session-00-environment/           the setup guide (README.md), prepare.sh (install.sh runs it) and doctor.sh
+                                  (oslab doctor and Check my lab run it)
+session-NN/labs/<lab>/            README.md, lab.conf, setup.sh, grade.sh, reset.sh, solution.sh, portal.json
+```
+
+Lab names are unique across packs. This kit started as a copy of `opensprig/rhcsa10-labs` (2026-12-24), which stays as it is for the
 students already using it.
 
 Install (as the student user on workstation; `--pack` picks the course, default `rhcsa10`):
@@ -29,8 +38,8 @@ The RHCSA labs are original OpenSprig material written around the EX200 skills a
 
 ## How it works
 Every student builds the same three virtual machines (workstation, servera, serverb) and runs a small helper, `oslab`, on workstation.
-Laptops with 8 GB of RAM build one VM instead (the [one-VM lab](session-00-environment/README.md#one-vm-lab-laptops-with-8-gb-of-ram), where servera plays all three),
-and Macs with Apple silicon use the ARM edition of RHEL ([Mac with Apple silicon](session-00-environment/README.md#mac-with-apple-silicon-m1-or-later)):
+Laptops with 8 GB of RAM build one VM instead (the [one-VM lab](packs/rhcsa10/session-00-environment/README.md#one-vm-lab-laptops-with-8-gb-of-ram), where servera plays all three),
+and Macs with Apple silicon use the ARM edition of RHEL ([Mac with Apple silicon](packs/rhcsa10/session-00-environment/README.md#mac-with-apple-silicon-m1-or-later)):
 
 ```
 oslab list                 # all labs
@@ -87,8 +96,8 @@ also sent to the portal, where Studio shows which labs passed on which RHEL vers
 Red Hat registration lab) are reported as MANUAL.
 
 ## Start here
-1. **Session 0 - Build your lab:** [session-00-environment](session-00-environment/README.md)
-2. Then follow the sessions in order. Each `session-NN` folder has a README and a `labs/` folder.
+1. **Session 0 - Build your lab:** [packs/rhcsa10/session-00-environment](packs/rhcsa10/session-00-environment/README.md)
+2. Then follow the sessions in order. Each `packs/rhcsa10/session-NN` folder has a README and a `labs/` folder.
 
 | Session | Topic | Status |
 |---|---|---|
@@ -116,13 +125,13 @@ Red Hat registration lab) are reported as MANUAL.
 
 ## Folder layout
 ```
-lab.env                    settings: addresses, user, NICs, supported RHEL versions
+lab.env                    shared settings: domain, user, NIC, portal (machines are in each pack's pack.env)
 bin/oslab                  lab helper (runs on workstation; `oslab config` shows settings)
 lib/common.sh              shared helper functions for lab scripts
 lib/verify.sh              `oslab verify` (end-to-end runs for instructors)
 lib/portal.py              `oslab login`, `status`, `logout` and sending results (Python 3 standard library)
-session-00-environment/    kickstart files and setup scripts for the 3 VMs
-session-NN/labs/<lab>/     README.md, lab.conf, setup.sh, grade.sh (graded labs), reset.sh, solution.sh
+packs/<id>/                one lab pack per course (layout above); RHCSA's kickstart files and setup scripts are
+                           in packs/rhcsa10/session-00-environment
 tests/                     offline tests (no VMs needed): file-handling labs, vim lab, oslab itself (run-oslab-tests.sh)
 ```
 

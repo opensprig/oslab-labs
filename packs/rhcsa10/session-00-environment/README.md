@@ -55,7 +55,7 @@ Do not add extra disks yet. Before session 15 add one empty 1 GB disk to servera
 Boot the VM from the ISO. At the boot menu press **e**, find the line that starts with `linuxefi` or `linux`, and add this at the end (use the file for that VM):
 
 ```
-inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/session-00-environment/kickstart/ks-servera.cfg
+inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/packs/rhcsa10/session-00-environment/kickstart/ks-servera.cfg
 ```
 Use `ks-workstation.cfg` for workstation and `ks-serverb.cfg` for serverb. Press **Ctrl+X** to start. The installer runs by itself and reboots. This needs the repository to be public.
 
@@ -66,12 +66,13 @@ Log in on each VM as `root` (password `redhat`) and run the network script. Each
 
 ```
 base=https://raw.githubusercontent.com/opensprig/oslab-labs/main
-curl -O $base/session-00-environment/bootstrap/configure-network.sh
+curl -O $base/packs/rhcsa10/session-00-environment/bootstrap/configure-network.sh
+curl -O $base/packs/rhcsa10/pack.env
 curl -O $base/lab.env
 bash configure-network.sh workstation     # use servera or serverb on the other VMs
 ```
-All settings (addresses, domain, network device names, user, supported RHEL versions) live in `lab.env`. Nothing is hard-coded in the scripts. Change a setting in one of three ways:
-- Edit the value in `lab.env` (the copy next to the script).
+All settings live in two files: the RHCSA machines (addresses, disks, supported RHEL versions) in the RHCSA pack's `pack.env`, and the shared ones (domain, network device, user) in `lab.env`. Nothing is hard-coded in the scripts. Change a setting in one of three ways:
+- Edit the value in `pack.env` or `lab.env` (the copies next to the script).
 - Put only your changes in `~/.oslab.env` or `/etc/oslab.env`.
 - Set it for one command: `sudo LAB_NIC=ens33 bash configure-network.sh servera`
 
@@ -80,7 +81,7 @@ The script finds your network adapter by itself; if you have more than one, chec
 On workstation, download the labs as `student` (git is installed by the kickstart). The installer downloads them to `~/oslab-labs` (or updates them), links the `oslab` command and creates your SSH key, so the next step is not needed:
 ```
 su - student
-curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --pack rhcsa10
 ```
 It then offers to run `oslab doctor`, which writes the three machine names into `/etc/hosts` on every VM (showing the lines first), copies your SSH key to servera and serverb, and fixes the rest. If a VM only has its automatic address, doctor asks for it and adds the lab address there. Prefer to do it by hand? `git clone https://github.com/opensprig/oslab-labs`, then step 5.
 
@@ -88,8 +89,8 @@ It then offers to run `oslab doctor`, which writes the three machine names into 
 Still logged in as `student` on workstation:
 ```
 cd ~/oslab-labs
-./session-00-environment/bootstrap/prepare-workstation.sh
-./session-00-environment/bootstrap/verify-env.sh
+./packs/rhcsa10/session-00-environment/prepare.sh
+oslab doctor --check
 ```
 Every line should show `PASS`. The check accepts RHEL 8, 9 and 10 by default. To accept other versions, set `SUPPORTED_RHEL` (for example `SUPPORTED_RHEL="9 10"`, or `any` to skip the version check) and, for a clone such as Rocky or AlmaLinux, `LAB_OS_IDS="rhel rocky almalinux"`.
 
@@ -162,20 +163,20 @@ and the three names point to that address. Skip step 4 (`configure-network.sh`).
    - **With the kickstart file** (step 3). It installs a small system without a desktop, plus git and tmux, and creates
      `student`:
      ```
-     inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/session-00-environment/kickstart/ks-single.cfg
+     inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/packs/rhcsa10/session-00-environment/kickstart/ks-single.cfg
      ```
    - **By hand**: Minimal Install, network on automatic, and a user named **`student`** with **Make this user
      administrator** ticked. Register the VM with Red Hat (in the installer, or `sudo subscription-manager register`
      after it), then run `sudo dnf install -y git tmux`.
 3. Log in as `student` (from your laptop's terminal is easiest, see below) and install the labs with `--single`:
    ```
-   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --single
+   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --pack rhcsa10 --single
    ```
    It saves `LAB_MODE=single` in `/etc/oslab.env`, downloads the labs, creates your SSH key and offers to run
    `oslab doctor`. Answer **yes**: doctor names this VM servera, points workstation, servera and serverb to its address
    in `/etc/hosts`, and sets sudo without a password, SELinux, time sync and `ssh servera` without a password. Then check:
    ```
-   ~/oslab-labs/session-00-environment/bootstrap/verify-env.sh
+   oslab doctor --check
    ```
 4. Link the VM to the learning portal, run `oslab doctor` and use `oslab connect` (step 6), all on servera.
 5. Take a snapshot of servera named `clean-install` (step 7).
@@ -228,7 +229,7 @@ example `/dev/nvme0n2`), and in the storage labs use those names where a step sa
 - `ip -br a` shows the addresses. servera must show both its NAT address and 172.25.250.10 on the same adapter.
 - More than one adapter, or the wrong one was picked? Pass the name: `sudo bash configure-network.sh servera <nic>`.
 
-## Settings reference (lab.env)
+## Settings reference (packs/rhcsa10/pack.env and lab.env)
 | Setting | Default | Meaning |
 |---|---|---|
 | `LAB_MODE` | `three` | `single` for the one-VM lab (`install.sh --single` sets it in `/etc/oslab.env`) |

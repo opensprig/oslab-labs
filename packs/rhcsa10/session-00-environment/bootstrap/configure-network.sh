@@ -10,13 +10,14 @@
 # (or ~/.oslab.env, /etc/oslab.env, or variables on the command line). Examples:
 #   sudo LAB_NIC=ens33 ./configure-network.sh servera
 #   sudo LAB_SUBNET=192.168.56 ./configure-network.sh workstation
-# If this script is run alone (downloaded with curl), download lab.env into the same folder first.
+# If this script is run alone (downloaded with curl), download the RHCSA pack's pack.env (and lab.env) into the same
+# folder first.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Read overrides first so they win; lab.env then fills in anything still unset.
+# Read overrides first so they win; the RHCSA pack.env and lab.env then fill in anything still unset.
 for f in "${OSLAB_ENV:-}" "${SUDO_USER:+$(getent passwd "$SUDO_USER" | cut -d: -f6)/.oslab.env}" /root/.oslab.env /etc/oslab.env \
-         "$here/lab.env" "$here/../../lab.env"; do
+         "$here/pack.env" "$here/../../pack.env" "$here/lab.env" "$here/../../../../lab.env"; do
   # shellcheck disable=SC1090
   [ -n "$f" ] && [ -f "$f" ] && . "$f"
 done

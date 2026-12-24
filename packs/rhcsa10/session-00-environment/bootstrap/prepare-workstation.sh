@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run on workstation as the student user (not root), from the cloned repository:
-#   ./session-00-environment/bootstrap/prepare-workstation.sh
+#   ./packs/rhcsa10/session-00-environment/bootstrap/prepare-workstation.sh   (install.sh runs it with --local)
 # It installs the oslab command, sets up SSH keys to servera and serverb, and
 # makes the first SSH login prompt-free (the lab machines' SSH fingerprints are accepted, see lib/hostkeys.sh). You type the lab user's password twice.
 # In the one-VM lab (LAB_MODE=single) run it on servera: the key is copied to servera itself, so
@@ -17,7 +17,7 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 export OSLAB_ROOT="$repo"
 # shellcheck disable=SC1091
 . "$repo/lib/env.sh"

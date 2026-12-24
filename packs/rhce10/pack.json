@@ -6,13 +6,26 @@
   "setup": "packs/rhce10/session-00-environment",
   "machines": {
     "three": [
-      { "name": "control", "role": "where you work, run oslab and run Ansible" },
-      { "name": "node1", "role": "managed node" },
-      { "name": "node2", "role": "managed node" }
+      {
+        "name": "control",
+        "role": "where you work, run oslab and run Ansible"
+      },
+      {
+        "name": "node1",
+        "role": "managed node"
+      },
+      {
+        "name": "node2",
+        "role": "managed node"
+      }
     ],
     "single": [
-      { "name": "control", "role": "plays control, node1 and node2" }
+      {
+        "name": "control",
+        "role": "plays control, node1 and node2"
+      }
     ]
   },
-  "doctor": "packs/rhce10/session-00-environment/doctor.sh"
+  "doctor": "packs/rhce10/session-00-environment/doctor.sh",
+  "prepare": "packs/rhce10/session-00-environment/prepare.sh"
 }

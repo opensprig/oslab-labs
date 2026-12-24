@@ -160,7 +160,8 @@ verify_main() {
   done
   if [ "$all" = yes ] || [ -n "$session" ]; then
     case "$session" in ''|*[!0-9]*) [ -z "$session" ] || { echo "oslab verify: --session needs a number" >&2; return 2; } ;; esac
-    for conf in "$ROOT"/session-*/labs/*/lab.conf; do
+    # --all and --session: the labs of the active lab pack.
+    for conf in "$ROOT"/packs/"${OSLAB_PACK:-rhcsa10}"/session-*/labs/*/lab.conf; do
       [ -f "$conf" ] || continue
       s="$(basename "$(dirname "$(dirname "$(dirname "$conf")")")")"; s="${s#session-}"
       if [ -n "$session" ] && [ "$((10#$s))" -ne "$((10#$session))" ]; then continue; fi

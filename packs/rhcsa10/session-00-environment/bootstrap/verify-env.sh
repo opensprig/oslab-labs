@@ -5,7 +5,7 @@
 #   SUPPORTED_RHEL=any   ./verify-env.sh       # do not check the OS version
 set -uo pipefail
 
-export OSLAB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export OSLAB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 # shellcheck disable=SC1091
 . "$OSLAB_ROOT/lib/env.sh"
 

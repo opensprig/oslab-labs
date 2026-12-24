@@ -19,7 +19,7 @@ oslab finish basic-storage
 ```
 
 ## Before this session
-Add one empty 1 GB virtual disk to servera. It normally appears as /dev/sdb. If yours has another name, set LAB_DISK1 in lab.env (see session 0).
+Add one empty 1 GB virtual disk to servera. It normally appears as /dev/sdb. If yours has another name, set LAB_DISK1 in ~/.oslab.env (see session 0).
 
 ## Attendance quiz
 A 10-question quiz on the OpenSprig quiz portal is completed during the session.

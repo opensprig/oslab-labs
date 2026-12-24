@@ -2,17 +2,30 @@
   "id": "rhcsa10",
   "title": "RHCSA (Red Hat Enterprise Linux 10)",
   "version": "2.0.0",
-  "labs": "session-*/labs",
-  "setup": "session-00-environment",
+  "labs": "packs/rhcsa10/session-*/labs",
+  "setup": "packs/rhcsa10/session-00-environment",
   "machines": {
     "three": [
-      { "name": "workstation", "role": "where you work and run oslab" },
-      { "name": "servera", "role": "lab server" },
-      { "name": "serverb", "role": "lab server" }
+      {
+        "name": "workstation",
+        "role": "where you work and run oslab"
+      },
+      {
+        "name": "servera",
+        "role": "lab server"
+      },
+      {
+        "name": "serverb",
+        "role": "lab server"
+      }
     ],
     "single": [
-      { "name": "servera", "role": "plays workstation, servera and serverb" }
+      {
+        "name": "servera",
+        "role": "plays workstation, servera and serverb"
+      }
     ]
   },
-  "doctor": "session-00-environment/bootstrap/verify-env.sh"
+  "doctor": "packs/rhcsa10/session-00-environment/doctor.sh",
+  "prepare": "packs/rhcsa10/session-00-environment/prepare.sh"
 }

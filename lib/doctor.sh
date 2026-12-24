@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# oslab doctor: check the lab (session-00 verify-env.sh), fix what oslab can fix once the person agrees, then check
+# oslab doctor: check the lab (the pack's session-00-environment/doctor.sh), fix what oslab can fix once the person agrees, then check
 # again. Sourced by bin/oslab after lib/common.sh (settings, `on`, `single_vm`, `lab_ip`).
 #
-# What it fixes, and only where it is wrong (session-00-environment/bootstrap/fix-node.sh does the work on each VM):
+# What it fixes, and only where it is wrong (packs/rhcsa10/session-00-environment/bootstrap/fix-node.sh does the work on each VM):
 #   sudo without a password for the lab user, the lab address (on this VM; never in the one-VM lab, whose network is
 #   not changed), host names, the three machine names in
 #   /etc/hosts, SELinux enforcing, chronyd, the oslab command; from here also SSH key login to servera and serverb
 #   (including a host key that changed because a VM was reinstalled). Passwords are asked for only when needed:
 #   the lab user's for sudo (or root's when the user cannot use sudo), once per VM.
 
-FIX_NODE="${OSLAB_FIX_NODE:-$ROOT/session-00-environment/bootstrap/fix-node.sh}"
+FIX_NODE="${OSLAB_FIX_NODE:-$ROOT/packs/rhcsa10/session-00-environment/bootstrap/fix-node.sh}"
 DOCTOR_LOG=""
 
 doctor_todo() { printf '  [ TODO ] %s\n' "$1" | tee -a "$DOCTOR_LOG"; }
 
 # doctor_check RESULTS : run the environment check, recording its lines for the portal; returns its exit code.
-# The check is the active lab pack's (packs/<pack>/session-00-environment/doctor.sh), else the RHCSA one.
+# The check is the active lab pack's: packs/<pack>/session-00-environment/doctor.sh (RHCSA's runs verify-env.sh).
 doctor_check() {
-  local rc script="$ROOT/session-00-environment/bootstrap/verify-env.sh"
-  [ -f "$ROOT/packs/${OSLAB_PACK:-rhcsa10}/session-00-environment/doctor.sh" ] && script="$ROOT/packs/${OSLAB_PACK}/session-00-environment/doctor.sh"
+  local rc script="$ROOT/packs/${OSLAB_PACK:-rhcsa10}/session-00-environment/doctor.sh"
+  if [ ! -f "$script" ]; then echo "The lab pack ${OSLAB_PACK:-rhcsa10} has no environment check (session-00-environment/doctor.sh)." >&2; return 2; fi
   set +e
   OSLAB_RESULTS="$1" bash "$script"
   rc=$?

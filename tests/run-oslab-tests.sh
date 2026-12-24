@@ -46,7 +46,7 @@ check "a failing grade was sent" '[ "$(runs)" = 1 ] && [ "$(last "r[\"kind\"],r[
 check "it lists every check" '[ "$(last "len(r[\"checks\"])")" = 12 ]'
 check "it names the lab" '[ "$(last "r[\"lab\"]")" = files-review ]'
 check "each check names its step" '[ "$(last "r[\"checks\"][0][\"k\"]+\" \"+r[\"checks\"][5][\"k\"]")" = "dirs invoices" ]'
-bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
+bash "$ROOT/packs/rhcsa10/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
@@ -152,11 +152,11 @@ check "verify refuses without --yes when not interactive" '! oslab verify files-
 
 echo "=== solution extraction"
 . "$ROOT/lib/verify.sh"
-ex="$(verify_solution "$ROOT/session-03/labs/users-groups-passwords")"
+ex="$(verify_solution "$ROOT/packs/rhcsa10/session-03/labs/users-groups-passwords")"
 check "walkthrough runs on servera" '[ "$(head -n1 <<<"$ex")" = servera ]'
 check "keeps the commands typed on servera" 'grep -q "sudo groupadd -g 30000 developers" <<<"$ex"'
 check "leaves out oslab and ssh" '! grep -qE "^(oslab|ssh) " <<<"$ex"'
-check "register-system needs a person" '! verify_solution "$ROOT/session-01/labs/register-system" >/dev/null'
+check "register-system needs a person" '! verify_solution "$ROOT/packs/rhcsa10/session-01/labs/register-system" >/dev/null'
 
 echo "=== one-VM lab: the labs run on this VM, without ssh"
 mkdir -p "$WORK/nossh"
@@ -166,7 +166,7 @@ out="$(single oslab start files-review 2>&1)" || true
 check "start runs here" '[[ "$out" != *"ssh was used"* ]] && [[ "$out" == *"is ready"* ]]'
 out="$(single oslab grade files-review 2>&1 || true)"
 check "grade runs here and fails before the solution" '[[ "$out" != *"ssh was used"* ]] && [[ "$out" == *"[ FAIL ]"* ]]'
-( cd "$HOME" && single bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null 2>&1 ) || true
+( cd "$HOME" && single bash "$ROOT/packs/rhcsa10/session-01/labs/files-review/solution.sh" >/dev/null 2>&1 ) || true
 out="$(single oslab grade files-review 2>&1 || true)"
 check "grade passes after the solution" '[[ "$out" == *"12 of 12 checks passed"* ]]'
 out="$(single oslab finish files-review 2>&1)" || true

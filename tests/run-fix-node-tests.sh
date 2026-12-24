@@ -3,7 +3,7 @@
 # are stand-ins in a temporary folder and /etc is a copy (OSLAB_FIX_ETC), so nothing on this machine changes.
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FIX="$(dirname "$HERE")/session-00-environment/bootstrap/fix-node.sh"
+FIX="$(dirname "$HERE")/packs/rhcsa10/session-00-environment/bootstrap/fix-node.sh"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 failures=0
 check() { if eval "$2"; then echo "  ok   $1"; else echo "  FAIL $1"; failures=$((failures + 1)); fi; }

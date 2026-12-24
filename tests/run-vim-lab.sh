@@ -11,7 +11,7 @@ trap 'rm -rf "$HOME"' EXIT
 
 oslab start vim-edit >/dev/null
 if oslab grade vim-edit >/dev/null 2>&1; then echo "grade passed BEFORE solving: test failure"; exit 1; fi
-bash "$ROOT/session-02/labs/vim-edit/solution.sh" >/dev/null
+bash "$ROOT/packs/rhcsa10/session-02/labs/vim-edit/solution.sh" >/dev/null
 oslab grade vim-edit
 oslab finish vim-edit >/dev/null
 [ ! -e "$HOME/vimlab" ] || { echo "reset left files behind"; exit 1; }

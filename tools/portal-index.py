@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Write portal/labs.json: the index the learning portal reads to find each lab's portal.json.
 
-Each lab folder (session-NN/labs/NAME for RHCSA, packs/<pack>/session-NN/labs/NAME for the other lab packs: the
-folder with lab.conf) has a portal.json with the text of its lab page in
+Each lab folder (packs/<pack>/session-NN/labs/NAME, the folder with lab.conf; RHCSA's pack is rhcsa10) has a portal.json with the text of its lab page in
 the learning portal: title, introduction, snapshot reminder and steps. In Studio, "Sync from the lab kit" reads it
 through this index. Run this after adding or moving a lab:   python3 tools/portal-index.py
 """
@@ -14,12 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def lab_folders():
-    """(pack, session, folder path relative to ROOT) of every lab: RHCSA's in session-NN, other packs' in
-    packs/<pack>/session-NN."""
-    places = [("rhcsa10", "")]
+    """(pack, session, folder path relative to ROOT) of every lab, in packs/<pack>/session-NN (RHCSA first)."""
     packs = os.path.join(ROOT, "packs")
-    if os.path.isdir(packs):
-        places += [(p, os.path.join("packs", p)) for p in sorted(os.listdir(packs)) if p != "rhcsa10" and os.path.isdir(os.path.join(packs, p))]
+    names = sorted(p for p in os.listdir(packs) if os.path.isdir(os.path.join(packs, p))) if os.path.isdir(packs) else []
+    names.sort(key=lambda p: p != "rhcsa10")
+    places = [(p, os.path.join("packs", p)) for p in names]
     for pack, base in places:
         where = os.path.join(ROOT, base)
         for session in sorted(os.listdir(where)):

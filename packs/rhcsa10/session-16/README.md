@@ -19,7 +19,7 @@ oslab finish lvm-storage
 ```
 
 ## Before this session
-Add two empty 1 GB virtual disks to servera (normally /dev/sdb and /dev/sdc). If the names differ, set LAB_DISK1 and LAB_DISK2 in lab.env.
+Add two empty 1 GB virtual disks to servera (normally /dev/sdb and /dev/sdc). If the names differ, set LAB_DISK1 and LAB_DISK2 in ~/.oslab.env (see session 0).
 
 ## Attendance quiz
 A 10-question quiz on the OpenSprig quiz portal is completed during the session.
