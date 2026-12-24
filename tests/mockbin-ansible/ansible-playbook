@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""Test double for ansible: --version, PATTERN --list-hosts, and PATTERN -m ping (needs a reachable inventory)."""
+import json, subprocess, sys
+args = sys.argv[1:]
+if args[:1] == ["--version"]:
+    print("ansible [core 2.16.3]"); sys.exit(0)
+pattern = args[0] if args else "all"
+if "-i" in args:
+    hosts = [h for h in args[args.index("-i") + 1].split(",") if h]
+else:
+    inv = json.loads(subprocess.run(["ansible-inventory", "--list"], capture_output=True, text=True).stdout or "{}")
+    def members(g, seen=()):
+        if g in seen or g not in inv: return set()
+        out = set(inv[g].get("hosts", []))
+        for c in inv[g].get("children", []): out |= members(c, seen + (g,))
+        return out
+    hosts = sorted(members(pattern) if pattern != "all" else set().union(*[members(g) for g in inv if g not in ("_meta", "all")] or [set()]))
+if not hosts:
+    print("[WARNING]: No inventory was parsed"); sys.exit(1)
+if "--list-hosts" in args:
+    print("  hosts (%d):" % len(hosts)); [print("    " + h) for h in hosts]; sys.exit(0)
+for h in hosts:
+    print('%s | SUCCESS => {"changed": false, "ping": "pong"}' % h)

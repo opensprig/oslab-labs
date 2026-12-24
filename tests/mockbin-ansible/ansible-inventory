@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+"""Test double for ansible-inventory --list: reads ./ansible.cfg's inventory (an INI inventory) like Ansible does."""
+import configparser, json, os, re, sys
+cfg = configparser.ConfigParser(allow_no_value=True)
+cfg.read("ansible.cfg")
+path = cfg.get("defaults", "inventory", fallback=None)
+if not path or not os.path.isfile(path):
+    print(json.dumps({"_meta": {"hostvars": {}}, "all": {"children": ["ungrouped"]}})); sys.exit(0)
+inv, group = {}, "ungrouped"
+for raw in open(path):
+    line = raw.split("#")[0].strip()
+    if not line: continue
+    m = re.match(r"^\[([A-Za-z0-9_]+)(:children)?\]$", line)
+    if m:
+        group = m.group(1); inv.setdefault(group, {"hosts": [], "children": []}); kind = "children" if m.group(2) else "hosts"; continue
+    inv.setdefault(group, {"hosts": [], "children": []})
+    inv[group]["children" if 'kind' in dir() and kind == "children" else "hosts"].append(line.split()[0])
+out = {"_meta": {"hostvars": {}}, "all": {"children": sorted(inv)}}
+for g, v in inv.items():
+    out[g] = {k: x for k, x in v.items() if x}
+print(json.dumps(out))

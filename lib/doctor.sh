@@ -15,14 +15,19 @@ DOCTOR_LOG=""
 doctor_todo() { printf '  [ TODO ] %s\n' "$1" | tee -a "$DOCTOR_LOG"; }
 
 # doctor_check RESULTS : run the environment check, recording its lines for the portal; returns its exit code.
+# The check is the active lab pack's (packs/<pack>/session-00-environment/doctor.sh), else the RHCSA one.
 doctor_check() {
-  local rc
+  local rc script="$ROOT/session-00-environment/bootstrap/verify-env.sh"
+  [ -f "$ROOT/packs/${OSLAB_PACK:-rhcsa10}/session-00-environment/doctor.sh" ] && script="$ROOT/packs/${OSLAB_PACK}/session-00-environment/doctor.sh"
   set +e
-  OSLAB_RESULTS="$1" bash "$ROOT/session-00-environment/bootstrap/verify-env.sh"
+  OSLAB_RESULTS="$1" bash "$script"
   rc=$?
   set -e
   return "$rc"
 }
+
+# doctor_can_fix : only the RHCSA pack has fixes so far; other packs say what to do by hand.
+doctor_can_fix() { [ "${OSLAB_PACK:-rhcsa10}" = rhcsa10 ]; }
 
 # doctor_offer : explain what fixing does and ask; yes is the default.
 doctor_offer() {

@@ -1,0 +1,18 @@
+{
+  "id": "rhce10",
+  "title": "RHCE (Red Hat Enterprise Linux 10, Ansible)",
+  "version": "2.0.0",
+  "labs": "packs/rhce10/session-*/labs",
+  "setup": "packs/rhce10/session-00-environment",
+  "machines": {
+    "three": [
+      { "name": "control", "role": "where you work, run oslab and run Ansible" },
+      { "name": "node1", "role": "managed node" },
+      { "name": "node2", "role": "managed node" }
+    ],
+    "single": [
+      { "name": "control", "role": "plays control, node1 and node2" }
+    ]
+  },
+  "doctor": "packs/rhce10/session-00-environment/doctor.sh"
+}

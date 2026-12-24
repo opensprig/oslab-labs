@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# oslab - the OpenSprig lab helper (lab packs: rhcsa10; more to come). Run it on the workstation VM as the
+# oslab - the OpenSprig lab helper (lab packs: rhcsa10 RHCSA, rhce10 RHCE). Run it on the workstation VM as the
 # student user (on servera in the one-VM lab, LAB_MODE=single).
 #
 #   oslab list                 show every lab
@@ -55,9 +55,10 @@ usage() {
   exit "${1:-1}"
 }
 
+
 find_lab() {
   local name="$1" dir
-  for dir in "$ROOT"/session-*/labs/"$name"; do
+  for dir in "$ROOT"/session-*/labs/"$name" "$ROOT"/packs/*/session-*/labs/"$name"; do
     if [ -d "$dir" ]; then
       printf '%s\n' "$dir"
       return 0
@@ -232,13 +233,14 @@ case "$action" in
     done
     ;;
   list)
-    printf '%-24s %-8s %-9s %s\n' LAB SESSION TYPE TITLE
-    for conf in "$ROOT"/session-*/labs/*/lab.conf; do
+    printf '%-24s %-8s %-8s %-9s %s\n' LAB PACK SESSION TYPE TITLE
+    for conf in "$ROOT"/session-*/labs/*/lab.conf "$ROOT"/packs/*/session-*/labs/*/lab.conf; do
       [ -f "$conf" ] || continue
       dir="$(dirname "$conf")"
       session="$(basename "$(dirname "$(dirname "$dir")")")"
       load_conf "$dir"
-      printf '%-24s %-8s %-9s %s\n' "$(basename "$dir")" "${session#session-}" "$TYPE" "$TITLE"
+      lpack=rhcsa10; case "$dir" in "$ROOT"/packs/*) lpack="${dir#"$ROOT"/packs/}"; lpack="${lpack%%/*}" ;; esac
+      printf '%-24s %-8s %-8s %-9s %s\n' "$(basename "$dir")" "$lpack" "${session#session-}" "$TYPE" "$TITLE"
     done
     ;;
   login)
@@ -275,7 +277,9 @@ case "$action" in
     rc=0
     doctor_check "$results" || rc=$?
     # Something is wrong: fix it when asked to (--fix), or offer to when a person is at the terminal.
-    if [ "$rc" -ne 0 ] && [ "$mode" != check ]; then
+    if [ "$rc" -ne 0 ] && [ "$mode" != check ] && ! doctor_can_fix; then
+      echo "Fix the lines marked FAIL by hand (the Lab setup page shows how for each), then run 'oslab doctor' again."
+    elif [ "$rc" -ne 0 ] && [ "$mode" != check ]; then
       if [ "$mode" = fix ] || { [ -t 0 ] && doctor_offer; }; then
         echo
         echo "Fixing"

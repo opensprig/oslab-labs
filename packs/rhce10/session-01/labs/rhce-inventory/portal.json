@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "key": "rhce-inventory",
+  "title": "Build an Ansible project: config, inventory and groups",
+  "instructions": "Every RHCE task starts from an Ansible project: a folder with its own ansible.cfg and inventory. Build one on control for node1 and node2, with groups you can target, and prove that Ansible reaches both nodes. Start the lab, do the steps on control, then check your work until every check passes.",
+  "snapshot_first": false,
+  "duration_minutes": 30,
+  "objectives": ["Write an ansible.cfg for a project", "Group managed nodes in an inventory, including a group of groups", "Check an inventory with ad-hoc commands"],
+  "prerequisites": ["The RHCE lab is ready: Check my lab passes on the Lab setup page"],
+  "steps": [
+    {
+      "id": "start",
+      "title": "Start the lab on control",
+      "hint": "Use Start lab on this page, or type the command on control.",
+      "solution": "oslab start rhce-inventory"
+    },
+    {
+      "id": "dir",
+      "title": "Create the project folder ~/ansible",
+      "hint": "One folder in student's home on control holds the whole project.",
+      "solution": "mkdir -p ~/ansible\ncd ~/ansible"
+    },
+    {
+      "id": "cfg",
+      "title": "Write ~/ansible/ansible.cfg",
+      "hint": "[defaults] sets inventory and remote_user; [privilege_escalation] sets become, become_method and become_ask_pass.",
+      "expected": "ansible --version shows config file = /home/student/ansible/ansible.cfg when run in ~/ansible.",
+      "solution": "cat > ~/ansible/ansible.cfg <<'CFG'\n[defaults]\ninventory = ./inventory\nremote_user = student\nhost_key_checking = False\n\n[privilege_escalation]\nbecome = true\nbecome_method = sudo\nbecome_ask_pass = false\nCFG"
+    },
+    {
+      "id": "inventory",
+      "title": "Write the inventory with dev, prod and webservers",
+      "hint": "A group made of other groups uses the :children suffix in an INI inventory.",
+      "expected": "ansible-inventory --graph shows webservers with dev (node1) and prod (node2).",
+      "solution": "cat > ~/ansible/inventory <<'INV'\n[dev]\nnode1\n\n[prod]\nnode2\n\n[webservers:children]\ndev\nprod\nINV"
+    },
+    {
+      "id": "ping",
+      "title": "Check it with ad-hoc commands",
+      "hint": "Run both from ~/ansible, so Ansible uses the project's ansible.cfg.",
+      "expected": "node1 and node2 answer pong, and webservers lists both hosts.",
+      "solution": "cd ~/ansible\nansible all -m ansible.builtin.ping\nansible webservers --list-hosts"
+    }
+  ]
+}

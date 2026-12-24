@@ -83,7 +83,12 @@ if [ "$single" = yes ]; then
   export LAB_MODE=single
 fi
 
-"$dir/session-00-environment/bootstrap/prepare-workstation.sh" --local
+export OSLAB_PACK="$pack"
+if [ -x "$dir/packs/$pack/session-00-environment/prepare.sh" ]; then
+  "$dir/packs/$pack/session-00-environment/prepare.sh"
+else
+  "$dir/session-00-environment/bootstrap/prepare-workstation.sh" --local
+fi
 
 echo
 echo "oslab is ready: $(oslab version 2>/dev/null || echo installed)"

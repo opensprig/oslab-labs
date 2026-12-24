@@ -29,7 +29,8 @@ verify_solution() {
     awk 'f && /^oslab (grade|finish)/ {exit} f {print} !f && /^ssh [a-z][a-z0-9-]*[[:space:]]*$/ {f=1}' "$sol"
   else
     host="$(sed -n '2,4p' "$sol" | grep -oE 'Run on [A-Za-z]+' | head -n1 | awk '{print $3}')"
-    case "$host" in workstation|servera|serverb) ;; *) return 3 ;; esac
+    # A machine of the active lab pack (RHCSA: workstation, servera, serverb; RHCE: control, node1, node2).
+    case " ${LAB_HOSTS:-workstation servera serverb} " in *" $host "*) [ -n "$host" ] || return 3 ;; *) return 3 ;; esac
     printf '%s\n' "$host"
     sed '1{/^#!/d;}' "$sol"
   fi

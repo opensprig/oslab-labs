@@ -118,13 +118,16 @@ def check_lab(lab_dir):
 
 def main():
     count = 0
-    for session in sorted(os.listdir(ROOT)):
-        labs_dir = os.path.join(ROOT, session, "labs")
-        if session.startswith("session-") and os.path.isdir(labs_dir):
-            for name in sorted(os.listdir(labs_dir)):
-                if os.path.isfile(os.path.join(labs_dir, name, "lab.conf")):
-                    check_lab(os.path.join(labs_dir, name))
-                    count += 1
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    index = __import__("portal-index")
+    keys = {}
+    for pack, _session, rel in index.lab_folders():
+        check_lab(os.path.join(ROOT, rel))
+        count += 1
+        name = os.path.basename(rel)
+        if name in keys:
+            problems.append("lab name %s is used by both %s and %s: lab names must be unique across packs" % (name, keys[name], pack))
+        keys[name] = pack
     if subprocess.call([sys.executable, os.path.join(ROOT, "tools", "portal-index.py"), "--check"]) != 0:
         problems.append("portal/labs.json is out of date")
     for p in problems:

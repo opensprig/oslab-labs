@@ -6,10 +6,10 @@ The OpenSprig lab kit for courses whose labs run on the student's own virtual ma
 | Pack | Course | Machines |
 |---|---|---|
 | `rhcsa10` | RHCSA (Red Hat Enterprise Linux 10, EX200 skills) | workstation, servera, serverb (or one VM) |
-| `rhce10` | RHCE (coming next) | control node + 2 managed nodes (or one VM) |
+| `rhce10` | RHCE (Ansible, RHEL 9 and 10): first lab `rhce-inventory`; setup in [packs/rhce10/session-00-environment](packs/rhce10/session-00-environment/README.md) | control, node1, node2 (or one VM) |
 
 Each pack is described by `packs/<id>/pack.json` (its machines, labs and setup). The RHCSA labs live in the
-`session-*` folders. This kit started as a copy of `opensprig/rhcsa10-labs` (2026-12-24), which stays as it is for the
+`session-*` folders; other packs keep theirs in `packs/<id>/session-*`. Lab names are unique across packs. This kit started as a copy of `opensprig/rhcsa10-labs` (2026-12-24), which stays as it is for the
 students already using it.
 
 Install (as the student user on workstation; `--pack` picks the course, default `rhcsa10`):

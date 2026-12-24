@@ -410,7 +410,8 @@ def take_lock():
 
 def lab_exists(lab):
     root = os.environ.get("OSLAB_ROOT", "")
-    return any(os.path.isdir(d) for d in glob.glob(os.path.join(root, "session-*", "labs", lab)))
+    found = glob.glob(os.path.join(root, "session-*", "labs", lab)) + glob.glob(os.path.join(root, "packs", "*", "session-*", "labs", lab))
+    return any(os.path.isdir(d) for d in found)
 
 
 def run_action(action, token, live=True):
