@@ -55,7 +55,7 @@ Do not add extra disks yet. Before session 15 add one empty 1 GB disk to servera
 Boot the VM from the ISO. At the boot menu press **e**, find the line that starts with `linuxefi` or `linux`, and add this at the end (use the file for that VM):
 
 ```
-inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/kickstart/ks-servera.cfg
+inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/session-00-environment/kickstart/ks-servera.cfg
 ```
 Use `ks-workstation.cfg` for workstation and `ks-serverb.cfg` for serverb. Press **Ctrl+X** to start. The installer runs by itself and reboots. This needs the repository to be public.
 
@@ -65,7 +65,7 @@ If the kickstart does not work, install RHEL manually (minimal install for the s
 Log in on each VM as `root` (password `redhat`) and run the network script. Each VM gets internet through its NAT adapter, so each can download it:
 
 ```
-base=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main
+base=https://raw.githubusercontent.com/opensprig/oslab-labs/main
 curl -O $base/session-00-environment/bootstrap/configure-network.sh
 curl -O $base/lab.env
 bash configure-network.sh workstation     # use servera or serverb on the other VMs
@@ -77,17 +77,17 @@ All settings (addresses, domain, network device names, user, supported RHEL vers
 
 The script finds your network adapter by itself; if you have more than one, check the name with `ip link` and set `LAB_NIC`. Show the settings in use on workstation with `oslab config`.
 
-On workstation, download the labs as `student` (git is installed by the kickstart). The installer downloads them to `~/rhcsa10-labs` (or updates them), links the `oslab` command and creates your SSH key, so the next step is not needed:
+On workstation, download the labs as `student` (git is installed by the kickstart). The installer downloads them to `~/oslab-labs` (or updates them), links the `oslab` command and creates your SSH key, so the next step is not needed:
 ```
 su - student
-curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash
 ```
-It then offers to run `oslab doctor`, which writes the three machine names into `/etc/hosts` on every VM (showing the lines first), copies your SSH key to servera and serverb, and fixes the rest. If a VM only has its automatic address, doctor asks for it and adds the lab address there. Prefer to do it by hand? `git clone https://github.com/opensprig/rhcsa10-labs`, then step 5.
+It then offers to run `oslab doctor`, which writes the three machine names into `/etc/hosts` on every VM (showing the lines first), copies your SSH key to servera and serverb, and fixes the rest. If a VM only has its automatic address, doctor asks for it and adds the lab address there. Prefer to do it by hand? `git clone https://github.com/opensprig/oslab-labs`, then step 5.
 
 ## 5. Prepare workstation and verify
 Still logged in as `student` on workstation:
 ```
-cd ~/rhcsa10-labs
+cd ~/oslab-labs
 ./session-00-environment/bootstrap/prepare-workstation.sh
 ./session-00-environment/bootstrap/verify-env.sh
 ```
@@ -110,7 +110,7 @@ the results were not sent. `oslab status` shows the account the workstation is l
 link, and you can also remove it in the portal under **My profile → Lab machines**. Set `OSLAB_SEND_RESULTS=no` in
 `~/.oslab.env` to keep every result on this machine only.
 
-Already cloned the labs before? Update them first by running the installer again: `curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash` (add `-s -- --single` for the one-VM lab). It also repairs a copy made before 21 December 2026, when the labs' history was rewritten; a plain `git pull` cannot update that copy.
+Already cloned the labs before? Update them first by running the installer again: `curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash` (add `-s -- --single` for the one-VM lab). It also repairs a copy made before 21 December 2026, when the labs' history was rewritten; a plain `git pull` cannot update that copy.
 
 Then run the environment check once more with `oslab doctor`: it runs the same checks as `verify-env.sh` and shows the
 result on your dashboard in the learning portal (**Lab ready**, or what to fix). Your instructor sees who is ready
@@ -162,20 +162,20 @@ and the three names point to that address. Skip step 4 (`configure-network.sh`).
    - **With the kickstart file** (step 3). It installs a small system without a desktop, plus git and tmux, and creates
      `student`:
      ```
-     inst.ks=https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/session-00-environment/kickstart/ks-single.cfg
+     inst.ks=https://raw.githubusercontent.com/opensprig/oslab-labs/main/session-00-environment/kickstart/ks-single.cfg
      ```
    - **By hand**: Minimal Install, network on automatic, and a user named **`student`** with **Make this user
      administrator** ticked. Register the VM with Red Hat (in the installer, or `sudo subscription-manager register`
      after it), then run `sudo dnf install -y git tmux`.
 3. Log in as `student` (from your laptop's terminal is easiest, see below) and install the labs with `--single`:
    ```
-   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single
+   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --single
    ```
    It saves `LAB_MODE=single` in `/etc/oslab.env`, downloads the labs, creates your SSH key and offers to run
    `oslab doctor`. Answer **yes**: doctor names this VM servera, points workstation, servera and serverb to its address
    in `/etc/hosts`, and sets sudo without a password, SELinux, time sync and `ssh servera` without a password. Then check:
    ```
-   ~/rhcsa10-labs/session-00-environment/bootstrap/verify-env.sh
+   ~/oslab-labs/session-00-environment/bootstrap/verify-env.sh
    ```
 4. Link the VM to the learning portal, run `oslab doctor` and use `oslab connect` (step 6), all on servera.
 5. Take a snapshot of servera named `clean-install` (step 7).

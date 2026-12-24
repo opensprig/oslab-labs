@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
-# Install or update the OpenSprig RHCSA labs on workstation, as the student user (not root):
-#   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash
+# Install or update the OpenSprig labs (oslab and its lab packs) on workstation, as the student user (not root):
+#   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash
+# Choose the course's lab pack with --pack (default rhcsa10, the RHCSA labs):
+#   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --pack rhcsa10
 # One-VM lab (one Linux VM for everything): add --single. The VM's network is not changed.
-#   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single
-# It downloads the labs to ~/rhcsa10-labs (or updates them), links the oslab command, creates your SSH key and
+#   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --single
+# It downloads the labs to ~/oslab-labs (or updates them), links the oslab command, creates your SSH key and
 # SSH settings, and offers to run `oslab doctor`. It never asks for a password except sudo, once, to link oslab.
+# Then: `oslab login EMAIL` once, and `oslab connect` (runs in the background from then on).
 # Settings (all optional): OSLAB_REPO (where to download from), OSLAB_DIR (where to put the labs).
 set -euo pipefail
 
 single=no
-for arg in "$@"; do
-  case "$arg" in
+pack=rhcsa10
+while [ $# -gt 0 ]; do
+  case "$1" in
     --single) single=yes ;;
-    -h|--help) echo "Usage: install.sh [--single]   (--single: the one-VM lab; its network is not changed)"; exit 0 ;;
-    *) echo "Unknown option: $arg (use --single for the one-VM lab)" >&2; exit 1 ;;
+    --pack) shift; pack="${1:-}" ;;
+    --pack=*) pack="${1#--pack=}" ;;
+    -h|--help) echo "Usage: install.sh [--pack NAME] [--single]   (NAME: the course's lab pack, default rhcsa10; --single: the one-VM lab)"; exit 0 ;;
+    *) echo "Unknown option: $1 (use --pack NAME, or --single for the one-VM lab)" >&2; exit 1 ;;
   esac
+  shift
 done
+if ! [[ "$pack" =~ ^[a-z][a-z0-9-]{1,30}$ ]]; then echo "Not a lab pack name: '$pack'." >&2; exit 1; fi
 
-repo_url="${OSLAB_REPO:-https://github.com/opensprig/rhcsa10-labs}"
-dir="${OSLAB_DIR:-$HOME/rhcsa10-labs}"
+repo_url="${OSLAB_REPO:-https://github.com/opensprig/oslab-labs}"
+dir="${OSLAB_DIR:-$HOME/oslab-labs}"
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as the student user, not as root." >&2
@@ -53,6 +61,14 @@ else
   git clone "$repo_url" "$dir"
 fi
 
+# The course's lab pack: it must be in this copy; oslab doctor and Check my lab use it.
+if [ ! -f "$dir/packs/$pack/pack.json" ]; then
+  echo "There is no lab pack '$pack' in the labs. Packs: $(cd "$dir/packs" && ls -d -- */ 2>/dev/null | tr -d / | tr '\n' ' ')" >&2
+  exit 1
+fi
+mkdir -p "${OSLAB_CONFIG_DIR:-$HOME/.config/oslab}"
+printf '%s\n' "$pack" > "${OSLAB_CONFIG_DIR:-$HOME/.config/oslab}/pack"
+
 # One-VM lab: remember it in /etc/oslab.env (the same line `oslab doctor` and configure-network.sh look for).
 if [ "$single" = yes ]; then
   sys_env="${OSLAB_SYSTEM_ENV:-/etc/oslab.env}"
@@ -77,3 +93,5 @@ if [ -r /dev/tty ] && [ -t 1 ]; then
 else
   echo "Next: run  oslab doctor"
 fi
+echo "Then, once: oslab login EMAIL (the email you sign in with), and oslab connect. After that the buttons on your"
+echo "lab pages (Start, Check, Finish, Check my lab) run here, and oslab connect keeps running in the background."

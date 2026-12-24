@@ -4,7 +4,7 @@
 # Run as root on each VM after installation:
 #   sudo ./configure-network.sh workstation|servera|serverb [NIC]
 # The one-VM lab does not use this script: its network is not changed. As the student user run
-#   curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single
+#   curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --single
 #
 # Nothing is hard-coded. Addresses, domain and network device names come from lab.env
 # (or ~/.oslab.env, /etc/oslab.env, or variables on the command line). Examples:
@@ -35,7 +35,7 @@ case "$vm" in
   serverb)     ip="$SERVERB_IP" ;;
   single)
     echo "The one-VM lab does not change the network. As the student user (not root) run:" >&2
-    echo "  curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash -s -- --single" >&2
+    echo "  curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --single" >&2
     exit 1 ;;
   *) echo "Usage: sudo $0 workstation|servera|serverb [NIC]" >&2; exit 1 ;;
 esac

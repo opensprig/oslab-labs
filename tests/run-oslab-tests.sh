@@ -7,7 +7,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$HERE")"
 export PATH="$HERE/mockbin:$ROOT/bin:$PATH"
 WORK="$(mktemp -d)"
-export HOME="$WORK/home" OSLAB_CONFIG_DIR="$WORK/config" OSLAB_VERIFY_DIR="$WORK/verify" VERIFY_REMOTE_DIR="$WORK"
+export HOME="$WORK/home" OSLAB_CONFIG_DIR="$WORK/config" OSLAB_VERIFY_DIR="$WORK/verify" VERIFY_REMOTE_DIR="$WORK" OSLAB_STATE_DIR="$WORK/state"
 mkdir -p "$HOME"
 python3 "$HERE/mock-portal.py" "$WORK/port" "$WORK/runs.jsonl" "$WORK/closed" "$WORK/actions.json" &
 MOCK=$!
@@ -50,34 +50,58 @@ bash "$ROOT/session-01/labs/files-review/solution.sh" >/dev/null
 out="$(oslab grade files-review 2>&1)"
 check "a passing grade was sent" '[ "$(runs)" = 2 ] && [ "$(last "sum(c[\"r\"]==\"PASS\" for c in r[\"checks\"])")" = 12 ]'
 check "grade says where the results are" '[[ "$out" == *"Results sent to your lab page"* ]] && [[ "$out" == *"Lab complete"* ]]'
-check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 1.7.0 ]'
+check "client details are sent" '[ "$(last "r[\"client\"][\"oslab\"]")" = 2.0.0 ] && [ "$(last "r[\"client\"][\"pack\"]")" = rhcsa10 ]'
 touch "$WORK/closed"
 out="$(oslab grade files-review 2>&1)"
 check "a lab that is not open yet keeps the grade but is not recorded" '[[ "$out" == *"results not sent: This opens on 05 Dec 2026"* ]] && [ "$(runs)" = 2 ]'
 rm -f "$WORK/closed"
 oslab finish files-review >/dev/null
 
-echo "=== connect: Start, Check and Finish from the lab page"
+echo "=== connect: Start, Check, Finish, Verify and Check my lab from the portal"
 cat > "$WORK/actions.json" <<'JSON'
-[{"id": "a1", "lab": "files-review", "kind": "start"},
- {"id": "a2", "lab": "files-review", "kind": "check"},
- {"id": "a3", "lab": "files-review", "kind": "finish"},
+[{"id": "a1", "lab": "files-review", "kind": "start", "pack": "rhcsa10"},
+ {"id": "a2", "lab": "files-review", "kind": "check", "pack": "rhcsa10"},
+ {"id": "a3", "lab": "files-review", "kind": "finish", "pack": "rhcsa10"},
  {"id": "a4", "lab": "no-such-lab", "kind": "start"},
  {"id": "a5", "lab": "files-review; rm -rf ~", "kind": "start"},
- {"id": "a6", "lab": "files-review", "kind": "reboot"}]
+ {"id": "a6", "lab": "files-review", "kind": "reboot"},
+ {"id": "a7", "lab": "files-review", "kind": "verify", "pack": "rhcsa10"},
+ {"id": "a8", "lab": "rhcsa10", "kind": "doctor", "pack": "rhcsa10"},
+ {"id": "a9", "lab": "rhce99", "kind": "doctor", "pack": "rhce99"}]
 JSON
-before="$(runs)"
-out="$(OSLAB_CONNECT_MAX_ACTIONS=6 timeout 120 oslab connect 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
+before="$(runs)"; grades_before="$(grep -c '"kind": "grade"' "$WORK/runs.jsonl")"
+out="$(OSLAB_CONNECT_MAX_ACTIONS=9 timeout 300 oslab connect --foreground 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
 done_rc() { python3 -c "import json,sys; print([json.loads(l)['rc'] for l in open(sys.argv[1]) if json.loads(l)['id']==sys.argv[2]][0])" "$WORK/runs-done.jsonl" "$1"; }
 check "connect says who it is connected as" '[[ "$out" == *"Connected to "*"as Test Student (st"* ]]'
 check "start ran oslab start" '[[ "$out" == *"From your lab page: oslab start files-review"* ]] && [ "$(done_rc a1)" = 0 ]'
-check "check ran oslab grade and sent its results" '[ "$(done_rc a2)" = 1 ] && [ "$(runs)" = $((before + 1)) ] && [ "$(last "r[\"kind\"],r[\"rc\"]")" = "grade 1" ]'
+grades() { grep -c '"kind": "grade"' "$WORK/runs.jsonl"; }
+check "check ran oslab grade and sent its results" '[ "$(done_rc a2)" = 1 ] && [ "$(grep -c "\"kind\": \"grade\"" "$WORK/runs.jsonl")" = $((grades_before + 1)) ]'
 check "finish ran oslab finish" '[ "$(done_rc a3)" = 0 ]'
 check "a lab missing from this copy is reported" '[ "$(done_rc a4)" = 127 ]'
 check "anything but a lab name is refused" '[ "$(done_rc a5)" = 2 ] && [ "$(done_rc a6)" = 2 ] && [ -d "$HOME" ]'
 check "the output of a failed action is reported" 'grep -q "not in your copy of the labs" "$WORK/runs-done.jsonl"'
+check "it tells the portal what it can do" '[ "$(cat "$WORK/runs-caps.json")" = "[\"doctor\", \"verify\", \"live\", \"packs\"]" ]'
+check "verify ran oslab verify with --yes" '[[ "$out" == *"From your lab page: oslab verify files-review --yes"* ]] && [ "$(done_rc a7)" = 0 ]'
+check "Check my lab ran oslab doctor --check" '[[ "$out" == *"From your lab page: oslab doctor --check"* ]] && [[ "$out" != *"Fixing"* ]]'
+check "doctor reported its pack" '[ "$(python3 -c "import json; print(json.loads(open(\"$WORK/runs-doctor.jsonl\").readlines()[-1])[\"client\"][\"pack\"])")" = rhcsa10 ]'
+check "a lab pack missing from this copy is reported" '[ "$(done_rc a9)" = 127 ] && grep -q "The lab pack rhce99 is not in your copy" "$WORK/runs-done.jsonl"'
+check "output was sent live while the actions ran" '[ -s "$WORK/runs-progress.jsonl" ] && python3 -c "import json,sys; c=[json.loads(l) for l in open(sys.argv[1])]; t=\"\".join(x[\"chunk\"] for x in c if x[\"id\"]==\"a2\"); sys.exit(0 if \"[ FAIL ]\" in t else 1)" "$WORK/runs-progress.jsonl"'
+check "the VM keeps a log of what ran" 'grep -q "From your lab page: oslab grade files-review" "$WORK/state/connect.log" && grep -q "\[ FAIL \]" "$WORK/state/connect.log"'
+check "oslab watch shows that log" 'oslab watch | grep -q "The lab pack rhce99 is not in your copy"'
+
+echo "=== connect in the background (no systemd here: nohup), status and stop"
+out="$(OSLAB_NO_SYSTEMD=yes oslab connect --status 2>&1 || true)"
+check "status says it is not running" '[[ "$out" == *"is not running"* ]]'
+: > "$WORK/actions.json.empty"; echo "[]" > "$WORK/actions.json"
+out="$(OSLAB_NO_SYSTEMD=yes timeout 20 oslab connect </dev/null 2>&1 || true)"
+check "connect starts it in the background and shows its log" '[[ "$out" == *"runs in the background until the next reboot"* ]] && [[ "$out" == *"Connected to"* || -s "$WORK/state/connect.log" ]]'
+sleep 2
+check "it keeps running in the background" 'OSLAB_NO_SYSTEMD=yes oslab connect --status | grep -q "runs in the background"'
+out="$(OSLAB_NO_SYSTEMD=yes oslab connect 2>&1 </dev/null || true)"
+check "a second connect does not start another" '[[ "$out" == *"already running in the background"* ]]'
+check "stop stops it" 'OSLAB_NO_SYSTEMD=yes oslab connect --stop | grep -q "oslab connect stopped" && ! OSLAB_NO_SYSTEMD=yes oslab connect --status >/dev/null'
 exec 9>"$OSLAB_CONFIG_DIR/connect.lock"; flock -n 9
-out="$(timeout 10 oslab connect 2>&1 || true)"
+out="$(timeout 10 oslab connect --foreground 2>&1 || true)"
 exec 9>&-
 check "connect does not run twice on one workstation" '[[ "$out" == *"already running"* ]]'
 
@@ -116,10 +140,11 @@ echo "=== the per-VM fixer (fix-node.sh)"
 check "fix-node tests pass" 'bash "$ROOT/tests/run-fix-node-tests.sh" >/dev/null'
 
 echo "=== verify"
+verifies_before="$(grep -c '"kind": "verify"' "$WORK/runs.jsonl")"
 out="$(oslab verify files-review vim-edit files-manage files-links --yes 2>&1)" || { echo "$out"; failures=$((failures + 1)); }
 check "four labs pass" '[ "$(grep -cE "^(files-review|vim-edit|files-manage|files-links) +PASS" <<<"$out")" = 4 ]'
 check "checks fail before the solution" '[[ "$out" == *"checks fail before the solution, as they should"* ]]'
-check "a verify result per lab was sent" '[ "$(grep -c "\"kind\": \"verify\"" "$WORK/runs.jsonl")" = 4 ]'
+check "a verify result per lab was sent" '[ "$(grep -c "\"kind\": \"verify\"" "$WORK/runs.jsonl")" = $((verifies_before + 4)) ]'
 check "steps are sent" '[ "$(last "len(r[\"steps\"])")" -ge 4 ]'
 out="$(oslab verify register-system --yes --no-send 2>&1)"
 check "a lab that needs a person is MANUAL" 'grep -qE "^register-system +MANUAL" <<<"$out"'

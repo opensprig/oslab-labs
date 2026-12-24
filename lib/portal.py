@@ -4,7 +4,8 @@
   portal.py login [EMAIL]
                    link this workstation to the OpenSprig account with this email (that account approves
                    a code in the portal; no other account can)
-  portal.py connect   let the lab pages run Start, Check and Finish on this workstation (runs until Ctrl+C)
+  portal.py connect   let the lab pages run Start, Check, Finish, Verify and Check my lab on this workstation
+                   (runs until stopped; `oslab connect` starts it in the background)
   portal.py status    show the account this workstation is linked to
   portal.py logout    unlink this workstation (the link is also removed in the portal)
   portal.py doctor --rc N --results FILE --started EPOCH
@@ -15,8 +16,11 @@ Only the Python standard library is used, so it runs on the Python that RHEL 8, 
 (3.6 or newer). The link is a token kept in ~/.config/oslab/token (mode 600). It can only send
 lab results for its own account; it cannot read anything from the portal.
 
-oslab connect only asks the portal for work (nothing connects in). The portal can only name a lab and one of
-start, check or finish; oslab then runs its own `oslab start|grade|finish <lab>` from this copy of the labs.
+oslab connect only asks the portal for work (nothing connects in). The portal can only name a lab (or, for
+doctor, a lab pack) and one of start, check, finish, verify or doctor; oslab then runs its own
+`oslab start|grade|finish|verify <lab>` or `oslab doctor --check` from this copy of the labs. What that prints
+is shown on this VM (`oslab watch`, and the log ~/.local/state/oslab/connect.log) and sent to the lab page as it
+comes, so both show the same lines.
 """
 import argparse
 import fcntl
@@ -45,8 +49,20 @@ MAX_STEPS = 12
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$")
 STEPS_RE = re.compile(r"^[a-z0-9_-]{1,40}( [a-z0-9_-]{1,40}){0,3}$")  # `task` ids of a check: the page steps it proves
-# What the lab page may ask for, the oslab command it runs, and how long that may take (seconds).
-ACTIONS = {"start": ("start", 1800), "check": ("grade", 900), "finish": ("finish", 1800)}
+# What the lab page may ask for, the oslab command it runs (without the lab), and how long that may take (seconds).
+# verify runs a lab's solution: the portal offers it only to the lab's own team. doctor only checks (--check): fixes
+# may need the student's password, which nobody can type in a background service.
+ACTIONS = {
+    "start": (["start"], 1800), "check": (["grade"], 900), "finish": (["finish"], 1800),
+    "verify": (["verify"], 3600), "doctor": (["doctor", "--check"], 900),
+}
+# What this oslab tells the portal it can do (oslab-labs 2.0+). Old kits send nothing and only get start/check/finish.
+CAPS = ["doctor", "verify", "live", "packs"]
+PACK_RE = re.compile(r"^[a-z][a-z0-9-]{1,30}$")
+STATE_DIR = os.environ.get("OSLAB_STATE_DIR") or os.path.join(os.path.expanduser("~"), ".local", "state", "oslab")
+LOG_FILE = os.path.join(STATE_DIR, "connect.log")
+LOG_MAX = 512 * 1024
+LIVE_EVERY = 2.0
 
 
 class PortalError(Exception):
@@ -154,7 +170,67 @@ def client_info(os_path=None):
         "arch": platform.machine()[:20],
         "oslab": VERSION[:20],
         "commit": repo_commit(),
+        "pack": active_pack(),
     }
+
+
+def oslab_root():
+    return os.environ.get("OSLAB_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def known_packs():
+    """The lab packs in this copy (packs/<id>/pack.json)."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(oslab_root(), "packs", "*", "pack.json"))):
+        name = os.path.basename(os.path.dirname(path))
+        if PACK_RE.match(name):
+            out.append(name)
+    return out
+
+
+def active_pack():
+    """The pack this workstation's checks are for: OSLAB_PACK, else the one chosen at install, else rhcsa10."""
+    pack = os.environ.get("OSLAB_PACK") or ""
+    if not pack:
+        try:
+            with open(os.path.join(CONFIG_DIR, "pack")) as handle:
+                pack = handle.read().strip()
+        except OSError:
+            pack = ""
+    return pack if PACK_RE.match(pack or "") else "rhcsa10"
+
+
+class Log(object):
+    """The VM's record of what oslab connect ran (`oslab watch` follows it). Kept under LOG_MAX: the older half
+    moves to connect.log.1. Never raises: a full disk must not stop a lab."""
+
+    def __init__(self):
+        self.ok = True
+        try:
+            os.makedirs(STATE_DIR, exist_ok=True)
+        except OSError:
+            self.ok = False
+
+    def write(self, text):
+        if not self.ok or not text:
+            return
+        try:
+            if os.path.exists(LOG_FILE) and os.path.getsize(LOG_FILE) > LOG_MAX:
+                os.replace(LOG_FILE, LOG_FILE + ".1")
+            with open(LOG_FILE, "a", encoding="utf-8", errors="replace") as handle:
+                handle.write(text)
+        except OSError:
+            pass
+
+
+LOG = Log()
+
+
+def say(text=""):
+    """Prints a line here and writes it to the log, so `oslab watch` shows it too."""
+    print(text)
+    sys.stdout.flush()
+    LOG.write(text + "\n")
 
 
 # ---- commands ------------------------------------------------------------------------
@@ -337,37 +413,70 @@ def lab_exists(lab):
     return any(os.path.isdir(d) for d in glob.glob(os.path.join(root, "session-*", "labs", lab)))
 
 
-def run_action(action, token):
-    """Runs the local oslab command for an action from the lab page, showing its output here. Returns
-    (exit code, the last lines it printed). Anything but a known lab name and start/check/finish is refused."""
+def run_action(action, token, live=True):
+    """Runs the local oslab command for an action from the portal, showing its output here, in the log and (live)
+    on the lab page. Returns (exit code, the last lines it printed). Anything but a known lab (or, for doctor, a
+    known lab pack) and one of ACTIONS is refused."""
     kind, lab = action.get("kind"), str(action.get("lab") or "")
     if kind not in ACTIONS or not LAB_RE.match(lab):
-        print("[%s] Refused a request this version of oslab does not know." % stamp())
+        say("[%s] Refused a request this version of oslab does not know." % stamp())
         return 2, "oslab connect refused an unknown request."
-    if not lab_exists(lab):
-        print("[%s] The lab %s is not in your copy of the labs. Update them with: curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash" % (stamp(), lab))
-        return 127, "The lab %s is not in your copy of the labs. Update them with: curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash" % lab
-    command, limit = ACTIONS[kind]
-    print()
-    print("[%s] From your lab page: oslab %s %s" % (stamp(), command, lab))
+    env = dict(os.environ)
+    if kind == "doctor":
+        # The "lab" of a doctor action is the lab pack to check.
+        if lab not in known_packs() and lab != active_pack():
+            msg = "The lab pack %s is not in your copy of the labs. Update them with: %s" % (lab, update_command())
+            say("[%s] %s" % (stamp(), msg))
+            return 127, msg
+        env["OSLAB_PACK"] = lab
+        args = []
+    else:
+        if not lab_exists(lab):
+            msg = "The lab %s is not in your copy of the labs. Update them with: %s" % (lab, update_command())
+            say("[%s] %s" % (stamp(), msg))
+            return 127, msg
+        args = [lab] + (["--yes"] if kind == "verify" else [])
+    words, limit = ACTIONS[kind]
+    say()
+    say("[%s] From your lab page: oslab %s" % (stamp(), " ".join(words + args)))
     tail = deque(maxlen=20)
     stop = threading.Event()
+    pending = []
+    lock = threading.Lock()
+    sending = {"on": bool(live)}
+
+    def flush():
+        with lock:
+            chunk = "".join(pending)
+            del pending[:]
+        if not chunk or not sending["on"]:
+            return
+        try:
+            status, _answer = call("POST", "/agent-progress", {"id": action.get("id"), "chunk": chunk[-8000:]}, token=token, timeout=10)
+            if status == 404:
+                sending["on"] = False  # an older portal: the output still arrives at the end
+        except PortalError:
+            pass
 
     def busy():
-        # Tell the portal every 15 s that this workstation is still working on it.
-        while not stop.wait(15):
-            try:
-                call("POST", "/agent", {"busy": action.get("id"), "version": VERSION}, token=token, timeout=10)
-            except PortalError:
-                pass
+        # Every 2 s: send new output; every 15 s: tell the portal this workstation is still working on it.
+        last_beat = time.time()
+        while not stop.wait(LIVE_EVERY):
+            flush()
+            if time.time() - last_beat >= 15:
+                last_beat = time.time()
+                try:
+                    call("POST", "/agent", {"busy": action.get("id"), "version": VERSION, "caps": CAPS}, token=token, timeout=10)
+                except PortalError:
+                    pass
 
     beat = threading.Thread(target=busy)
     beat.daemon = True
     beat.start()
-    # Its own process group, so a time limit or Ctrl+C stops the whole command (ssh included), not only oslab.
-    proc = subprocess.Popen([os.environ.get("OSLAB_BIN", "oslab"), command, lab], stdin=subprocess.DEVNULL,
+    # Its own process group, so a time limit or a stop ends the whole command (ssh included), not only oslab.
+    proc = subprocess.Popen([os.environ.get("OSLAB_BIN", "oslab")] + words + args, stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True,
-                            encoding="utf-8", errors="replace", start_new_session=True)
+                            encoding="utf-8", errors="replace", start_new_session=True, env=env)
 
     def stop_group(sig):
         try:
@@ -382,7 +491,10 @@ def run_action(action, token):
         for line in proc.stdout:
             sys.stdout.write(line)
             sys.stdout.flush()
+            LOG.write(line)
             tail.append(line.rstrip("\n"))
+            with lock:
+                pending.append(line)
         rc = proc.wait()
     except KeyboardInterrupt:
         stop_group(signal.SIGINT)
@@ -394,10 +506,15 @@ def run_action(action, token):
     finally:
         timer.cancel()
         stop.set()
+        flush()
     if rc < 0:
         rc = -1
         tail.append("Stopped after %d minutes." % (limit // 60))
     return rc, "\n".join(tail)
+
+
+def update_command():
+    return "curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash"
 
 
 def report_action(action, token, rc, output, started):
@@ -435,8 +552,8 @@ def cmd_connect(_args):
     if status != 200:
         print("The portal answered %s. Try again later." % status, file=sys.stderr)
         return 1
-    print("Connected to %s as %s." % (PORTAL, who(me)))
-    print("Leave this window open: Start, Check and Finish on your lab pages now run here. Ctrl+C disconnects.")
+    say("[%s] Connected to %s as %s." % (stamp(), PORTAL, who(me)))
+    say("Start, Check, Finish and Check my lab on your lab pages now run here; what they print shows here and on the page.")
     limit = int(os.environ.get("OSLAB_CONNECT_MAX_ACTIONS", "0") or 0)  # for the offline tests
     handled = 0
     trouble = 0
@@ -444,15 +561,15 @@ def cmd_connect(_args):
     try:
         while True:
             try:
-                status, answer = call("POST", "/agent", {"version": VERSION}, token=token, timeout=20)
+                status, answer = call("POST", "/agent", {"version": VERSION, "caps": CAPS}, token=token, timeout=20)
             except PortalError as err:
                 trouble += 1
                 if trouble == 1:
-                    print("[%s] Lost contact with the portal (%s). Trying again..." % (stamp(), err))
+                    say("[%s] Lost contact with the portal (%s). Trying again..." % (stamp(), err))
                 time.sleep(min(30, 5 * trouble))
                 continue
             if trouble:
-                print("[%s] Back in contact with the portal." % stamp())
+                say("[%s] Back in contact with the portal." % stamp())
                 trouble = 0
             if status == 401:
                 forget_token()
@@ -470,7 +587,7 @@ def cmd_connect(_args):
                 started = time.time()
                 rc, output = run_action(action, token)
                 report_action(action, token, rc, output, started)
-                print("[%s] %s" % (stamp(), "Done." if rc == 0 else "Finished with exit code %d." % rc))
+                say("[%s] %s" % (stamp(), "Done." if rc == 0 else "Finished with exit code %d." % rc))
                 action = None
                 handled += 1
                 if limit and handled >= limit:
@@ -481,7 +598,7 @@ def cmd_connect(_args):
         print()
         if action:
             report_action(action, token, 130, "Stopped on workstation (Ctrl+C).", time.time())
-        print("Disconnected. Run 'oslab connect' again to use Start, Check and Finish on your lab pages.")
+        say("[%s] Disconnected. Run 'oslab connect' again to use the buttons on your lab pages." % stamp())
         return 0
 
 

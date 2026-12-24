@@ -1,9 +1,31 @@
-# RHCSA 10 Labs by OpenSprig
+# OpenSprig labs (oslab)
 
-Hands-on labs for the OpenSprig RHCSA (Red Hat Enterprise Linux 10) training, organised by class session.
-OpenSprig is a free, open-source technology training community: https://opensprig.com
+The OpenSprig lab kit for courses whose labs run on the student's own virtual machines: the `oslab` helper and one
+**lab pack** per course. OpenSprig is an open-source technology training community: https://opensprig.com
 
-The labs are original OpenSprig material written around the EX200 skills and the same topic order as Red Hat's RHCSA Rapid Track (RH199) course. They are not copies of Red Hat course content. Red Hat and RHEL are trademarks of Red Hat, Inc.
+| Pack | Course | Machines |
+|---|---|---|
+| `rhcsa10` | RHCSA (Red Hat Enterprise Linux 10, EX200 skills) | workstation, servera, serverb (or one VM) |
+| `rhce10` | RHCE (coming next) | control node + 2 managed nodes (or one VM) |
+
+Each pack is described by `packs/<id>/pack.json` (its machines, labs and setup). The RHCSA labs live in the
+`session-*` folders. This kit started as a copy of `opensprig/rhcsa10-labs` (2026-12-24), which stays as it is for the
+students already using it.
+
+Install (as the student user on workstation; `--pack` picks the course, default `rhcsa10`):
+
+```
+curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash -s -- --pack rhcsa10
+oslab login you@example.com   # once: link workstation to your account (the email you sign in with)
+oslab connect                 # once: from then on it runs in the background, also after a reboot
+```
+
+After that, the buttons on your lab pages (**Start lab**, **Check**, **Finish lab**, and **Check my lab** on the Lab
+setup page) run oslab here for you. What they print shows on the page as it runs, and on this VM with `oslab watch`
+(and in `~/.local/state/oslab/connect.log`). `oslab connect --status` says whether it runs; `oslab connect --stop`
+stops it.
+
+The RHCSA labs are original OpenSprig material written around the EX200 skills and the same topic order as Red Hat's RHCSA Rapid Track (RH199) course. They are not copies of Red Hat course content. Red Hat and RHEL are trademarks of Red Hat, Inc.
 
 ## How it works
 Every student builds the same three virtual machines (workstation, servera, serverb) and runs a small helper, `oslab`, on workstation.
@@ -18,7 +40,8 @@ oslab grade  files-review  # check your work (graded labs only)
 oslab finish files-manage  # clean up
 oslab doctor                 # check the three VMs; offers to fix sudo, names, SSH keys, SELinux
 oslab login you@example.com  # once: link workstation to your account (the email you sign in with)
-oslab connect                # while you study: the lab page's Start, Check and Finish run here
+oslab connect                # once: the lab page's buttons run here (in the background from then on)
+oslab watch                  # see what they run, as it runs
 ```
 
 After `oslab login`, each `oslab grade` also sends its PASS and FAIL lines to the lab's page in the OpenSprig learning
@@ -26,10 +49,12 @@ portal (https://learning.opensprig.com). Only the account with that email can ap
 once. Results are kept only while the lab is open for you in the portal (for a class, from its session time), the same
 as the lab page. The portal never sends commands or code to your VMs.
 
-With `oslab connect` running on workstation (leave its window open), the **Start lab**, **Check** and **Finish lab**
-buttons on a lab page run `oslab start`, `oslab grade` and `oslab finish` there for you, and you watch them run in that
-window. oslab only asks the portal for work: the portal can name a lab and one of those three actions, and oslab runs its
-own scripts from your copy of the labs. Nothing connects into your laptop. Ctrl+C disconnects.
+With `oslab connect` running on workstation (in the background, as a systemd user service, or until the next reboot
+where there is none), the **Start lab**, **Check** and **Finish lab** buttons on a lab page run `oslab start`,
+`oslab grade` and `oslab finish` there for you, and **Check my lab** on the Lab setup page runs `oslab doctor --check`.
+The lab's team also gets **Verify** (`oslab verify`, which runs the lab's solution). oslab only asks the portal for
+work: the portal can name a lab (or a lab pack) and one of those actions, and oslab runs its own scripts from your copy
+of the labs. What they print is sent to the page as it comes. Nothing connects into your laptop.
 
 ## For instructors: lab pages in the learning portal
 Each lab folder has a `portal.json`: the text of its lab page in the learning portal (title, introduction, snapshot

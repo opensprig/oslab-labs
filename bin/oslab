@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# oslab - OpenSprig RHCSA lab helper. Run it on the workstation VM as the student user
-# (on servera in the one-VM lab, LAB_MODE=single).
+# oslab - the OpenSprig lab helper (lab packs: rhcsa10; more to come). Run it on the workstation VM as the
+# student user (on servera in the one-VM lab, LAB_MODE=single).
 #
 #   oslab list                 show every lab
 #   oslab info   LAB           show what a lab is about
@@ -9,7 +9,10 @@
 #   oslab finish LAB           clean up after a lab
 #   oslab login EMAIL          link this workstation to your OpenSprig account (the email you sign in with),
 #                              so grades show on your lab pages
-#   oslab connect              let your lab pages run Start, Check and Finish here (leave it open)
+#   oslab connect              let your lab pages run Start, Check, Finish and Check my lab here: starts in the
+#                              background (also after a reboot) and shows what it runs; Ctrl+C stops watching
+#   oslab connect --status     say whether it runs     oslab connect --stop   stop it
+#   oslab watch                show what oslab connect runs, as it runs (Ctrl+C stops watching)
 #   oslab doctor [--fix|--check]
 #                              check that your lab VMs are ready (your dashboard shows Lab ready) and
 #                              offer to fix sudo, names, the lab address, SSH keys, SELinux and time sync;
@@ -22,20 +25,20 @@
 #   oslab version              show the oslab version
 set -euo pipefail
 
-OSLAB_VERSION="1.7.0"
+OSLAB_VERSION="2.0.0"
 
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
 # If this file was copied out of the repository, look for the repository instead.
 if [ ! -f "$ROOT/lib/env.sh" ]; then
-  for _d in "${OSLAB_ROOT:-}" "$HOME/rhcsa10-labs" "$HOME/rhcsa10-labs-main" /opt/rhcsa10-labs; do
+  for _d in "${OSLAB_ROOT:-}" "$HOME/oslab-labs" "$HOME/oslab-labs-main" /opt/oslab-labs "$HOME/rhcsa10-labs"; do
     if [ -n "$_d" ] && [ -f "$_d/lib/env.sh" ]; then ROOT="$(cd "$_d" && pwd)"; break; fi
   done
 fi
 if [ ! -f "$ROOT/lib/env.sh" ]; then
-  echo "oslab: cannot find the rhcsa10-labs folder. Do not copy this file; link it instead:" >&2
-  echo "  sudo ln -sf /path/to/rhcsa10-labs/bin/oslab /usr/local/bin/oslab" >&2
-  echo "or set OSLAB_ROOT=/path/to/rhcsa10-labs" >&2
+  echo "oslab: cannot find the oslab-labs folder. Do not copy this file; link it instead:" >&2
+  echo "  sudo ln -sf /path/to/oslab-labs/bin/oslab /usr/local/bin/oslab" >&2
+  echo "or set OSLAB_ROOT=/path/to/oslab-labs" >&2
   exit 1
 fi
 export OSLAB_ROOT="$ROOT"
@@ -129,6 +132,94 @@ send_results() {
   rm -f "$osfile"
 }
 
+# ---- oslab connect in the background ----------------------------------------------------
+# `oslab connect` runs `oslab connect --foreground` as a systemd user service (oslab-connect), with lingering on so it
+# keeps running after logout and starts again after a reboot. Without systemd for this user it starts it with nohup
+# instead (until the next reboot). Either way it writes to the log that `oslab watch` follows.
+state_dir() { printf '%s\n' "${OSLAB_STATE_DIR:-$HOME/.local/state/oslab}"; }
+connect_log() { printf '%s/connect.log\n' "$(state_dir)"; }
+UNIT=oslab-connect.service
+user_systemd() { [ "${OSLAB_NO_SYSTEMD:-no}" != yes ] && command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; }
+pid_file() { printf '%s/connect.pid\n' "$(state_dir)"; }
+nohup_running() { local p; p="$(cat "$(pid_file)" 2>/dev/null || true)"; [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+
+connect_running() {
+  if user_systemd && systemctl --user is-active --quiet "$UNIT"; then return 0; fi
+  nohup_running
+}
+
+connect_start() {
+  mkdir -p "$(state_dir)"
+  if [ ! -f "$(config_dir)/token" ]; then
+    echo "This workstation is not linked yet. Run 'oslab login EMAIL' first." >&2
+    return 1
+  fi
+  if connect_running; then
+    echo "oslab connect is already running in the background."
+    return 0
+  fi
+  if user_systemd; then
+    local unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+    mkdir -p "$unit_dir"
+    cat > "$unit_dir/$UNIT" <<UNITFILE
+[Unit]
+Description=OpenSprig oslab connect (runs the buttons of your lab pages)
+After=network-online.target
+
+[Service]
+Environment=OSLAB_ROOT=$ROOT
+Environment=OSLAB_PORTAL_URL=${OSLAB_PORTAL_URL:-https://learning.opensprig.com}
+ExecStart=$SELF connect --foreground
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+UNITFILE
+    systemctl --user daemon-reload
+    systemctl --user enable --now "$UNIT" >/dev/null 2>&1 || { echo "oslab: could not start the oslab-connect service." >&2; return 1; }
+    # Keep it running after logout and start it after a reboot.
+    if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2>/dev/null || echo no)" != yes ]; then
+      echo "Keeping oslab connect running after you log out and after a reboot (sudo may ask for your password once)."
+      sudo loginctl enable-linger "$(id -un)" 2>/dev/null || echo "Could not turn that on: oslab connect stops when you log out. Run 'oslab connect' again after logging in."
+    fi
+    echo "oslab connect runs in the background (service $UNIT)."
+  else
+    # Its own session and process group, so --stop ends oslab connect and whatever it runs, not only this wrapper.
+    if command -v setsid >/dev/null 2>&1; then
+      setsid nohup "$SELF" connect --foreground >>"$(connect_log)" 2>&1 </dev/null &
+    else
+      nohup "$SELF" connect --foreground >>"$(connect_log)" 2>&1 </dev/null &
+    fi
+    echo $! > "$(pid_file)"
+    sleep 1
+    nohup_running || { echo "oslab: oslab connect stopped right away. See $(connect_log)." >&2; return 1; }
+    echo "oslab connect runs in the background until the next reboot (no systemd for this user here)."
+  fi
+}
+
+connect_stop() {
+  local stopped=no
+  if user_systemd && systemctl --user is-enabled --quiet "$UNIT" 2>/dev/null; then
+    systemctl --user disable --now "$UNIT" >/dev/null 2>&1 && stopped=yes
+  fi
+  if nohup_running; then
+    local p; p="$(cat "$(pid_file)")"
+    { kill -TERM -- "-$p" 2>/dev/null || kill -TERM "$p" 2>/dev/null; } && stopped=yes
+    for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$p" 2>/dev/null || break; sleep 0.3; done
+  fi
+  rm -f "$(pid_file)"
+  if [ "$stopped" = yes ]; then echo "oslab connect stopped. The buttons on your lab pages wait until you run 'oslab connect' again."; else echo "oslab connect was not running."; fi
+}
+
+connect_watch() {
+  local log; log="$(connect_log)"
+  mkdir -p "$(state_dir)"; touch "$log"
+  if connect_running; then echo "oslab connect runs in the background. What it runs shows below (Ctrl+C stops watching, not oslab connect)."; else echo "oslab connect is not running: start it with 'oslab connect'. Its last lines:"; fi
+  echo
+  if connect_running && [ -t 1 ]; then tail -n 30 -F "$log" 2>/dev/null; else tail -n 30 "$log"; fi
+}
+
 action="${1:-}"
 [ -n "$action" ] || usage 1
 
@@ -154,9 +245,23 @@ case "$action" in
     [ $# -le 2 ] || usage 1
     portal login ${2:+"$2"}
     ;;
-  status|logout|connect)
+  status|logout)
     [ $# -eq 1 ] || usage 1
+    [ "$action" = logout ] && connect_running && connect_stop >/dev/null
     portal "$action"
+    ;;
+  connect)
+    case "${2:-}" in
+      --foreground) [ $# -eq 2 ] || usage 1; portal connect ;;
+      --stop) connect_stop ;;
+      --status) if connect_running; then echo "oslab connect runs in the background."; else echo "oslab connect is not running. Start it with: oslab connect"; exit 1; fi ;;
+      "") connect_start && connect_watch ;;
+      *) usage 1 ;;
+    esac
+    ;;
+  watch)
+    [ $# -eq 1 ] || usage 1
+    connect_watch
     ;;
   doctor)
     shift

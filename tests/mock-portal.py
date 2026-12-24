@@ -11,6 +11,8 @@ RUNS_FILE = sys.argv[2]
 CLOSED_FLAG = sys.argv[3] if len(sys.argv) > 3 else ""
 ACTIONS_FILE = sys.argv[4] if len(sys.argv) > 4 else ""  # actions the "lab page" asks for, served once each
 DONE_FILE = RUNS_FILE.replace(".jsonl", "-done.jsonl")
+PROGRESS_FILE = RUNS_FILE.replace(".jsonl", "-progress.jsonl")  # live output chunks (oslab 2.0+)
+CAPS_FILE = RUNS_FILE.replace(".jsonl", "-caps.json")  # what the last poll said oslab can do
 STATE = {"polls": 0, "revoked": False, "email": "", "served": set(), "busy": 0}
 TOKEN = "osl_test_token"
 
@@ -53,7 +55,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/public/oslab/device":
             assert body["client"]["oslab"], body
             if "email" not in body:
-                return self.answer(400, {"error": "Update the lab kit first: run curl -fsSL https://raw.githubusercontent.com/opensprig/rhcsa10-labs/main/install.sh | bash"})
+                return self.answer(400, {"error": "Update the lab kit first: run curl -fsSL https://raw.githubusercontent.com/opensprig/oslab-labs/main/install.sh | bash"})
             STATE["email"] = body["email"]
             return self.answer(200, {"device_code": "dev-secret", "user_code": "BCDF-GHJK",
                                      "verification_uri": base + "/connect",
@@ -81,6 +83,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/public/oslab/agent":
             if not self.authorised():
                 return self.answer(401, {"error": "not linked"})
+            with open(CAPS_FILE, "w") as handle:
+                json.dump(body.get("caps"), handle)
             if body.get("busy"):
                 STATE["busy"] += 1
                 return self.answer(200, {"poll_after": 15})
@@ -91,6 +95,12 @@ class Handler(BaseHTTPRequestHandler):
                             STATE["served"].add(action["id"])
                             return self.answer(200, {"action": action, "poll_after": 2})
             return self.answer(200, {"poll_after": 1})
+        if self.path == "/api/public/oslab/agent-progress":
+            if not self.authorised():
+                return self.answer(401, {"error": "not linked"})
+            with open(PROGRESS_FILE, "a") as handle:
+                handle.write(json.dumps(body) + "\n")
+            return self.answer(200, {"ok": True})
         if self.path == "/api/public/oslab/agent-done":
             if not self.authorised():
                 return self.answer(401, {"error": "not linked"})
